@@ -101,6 +101,10 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .card{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:8px}
 .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-soft);min-width:0}
 .li div{flex:1;min-width:0}.li div b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{color:var(--muted);font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.tile small{color:var(--muted);font-size:11.5px}.tile b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.tile b.crit{color:var(--crit)}.tile b.good{color:var(--good)}.tile b.warn{color:var(--warn)}
+.dr-b .rp-t th,.dr-b .rp-t td{padding:4px 6px}
+#dr{width:min(460px,100%)}
+.who{cursor:pointer}.who:hover b{text-decoration:underline}
 .li.new{background:var(--accent-soft);border-radius:6px;padding-left:6px;padding-right:6px}
 .sw{width:14px;height:14px;border-radius:4px;flex:none}
 .sws{display:flex;gap:6px;flex-wrap:wrap}.sws button{width:26px;height:26px;padding:0;border-radius:6px}.sws button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
@@ -295,7 +299,7 @@ function render(){
     if(!readOnly)el.append(h('div',{class:'hl'}),h('div',{class:'hr'}));tr.append(el)});
    var free=0;for(j=Math.max(0,now);j<Math.min(WEEKS,now+4);j++)free+=Math.max(0,st.cap[j]-st.used[j]);var rh=Math.max((p.group===OVER||free>=1)?64:46,Math.max(1,ends.length)*LANE+8);
    var sub=[p.role||'',p.office||''].filter(Boolean).join(' · ');
-   frag.append(h('div',{class:'row person',style:'height:'+rh+'px',data:{p:p.id}},h('div',{class:'who',style:'width:'+LEFTW+'px;flex:none'},h('b',{text:p.name}),h('small',{text:sub}),p.group===OVER?h('small',{text:'Overhead, not counted'}):(free>=1?h('small',{class:'free',text:Math.round(free)+' h free in the next 4 weeks'}):null)),tr))});
+   frag.append(h('div',{class:'row person',style:'height:'+rh+'px',data:{p:p.id}},h('div',{class:'who',title:'Click for '+p.name+'’s utilisation and leave',style:'width:'+LEFTW+'px;flex:none'},h('b',{text:p.name}),h('small',{text:sub}),p.group===OVER?h('small',{text:'Overhead, not counted'}):(free>=1?h('small',{class:'free',text:Math.round(free)+' h free in the next 4 weeks'}):null)),tr))});
   fillUtil(gr,k,list.length,g,c,tw)});
  fillUtil(allRow,'Everyone',ppl.length,all,c,tw,true);
  frag.append(h('div',{class:'nowcol',style:'left:'+(LEFTW+now*c)+'px;width:'+c+'px'}));
@@ -306,7 +310,7 @@ function fillUtil(row,name,n,g,c,tw,top){var tr=h('div',{class:'tr',style:'width
 
 function colAt(x){var r=sc.getBoundingClientRect();return Math.max(0,Math.min(WEEKS-1,Math.floor((x-r.left+sc.scrollLeft-LEFTW)/cw())))}
 function rowAt(y){var rows=grid.querySelectorAll('.row.person'),i,r;for(i=0;i<rows.length;i++){r=rows[i].getBoundingClientRect();if(y>=r.top&&y<r.bottom)return rows[i]}return null}
-sc.addEventListener('click',function(ev){var who=ev.target.closest&&ev.target.closest('.row.person .who');if(!who)return;var b=who.parentNode.querySelector('.b');if(b)b.focus()});
+sc.addEventListener('click',function(ev){var who=ev.target.closest&&ev.target.closest('.row.person .who');if(!who)return;var b=who.parentNode.querySelector('.b');if(b)b.focus();openDrawer('person',{p:who.parentNode.dataset.p})});
 sc.addEventListener('pointerdown',function(ev){if(readOnly||ev.button!==0)return;closePop();var t=ev.target,bar=t.closest&&t.closest('.b'),tr=t.closest&&t.closest('.row.person .tr');if(!tr)return;
  var x=ev.clientX-sc.getBoundingClientRect().left;if(x<LEFTW)return;
  if(bar){var b=bookings.get(bar.dataset.id);if(!b)return;var mode=t.classList.contains('hl')?'l':t.classList.contains('hr')?'r':'m';
@@ -373,9 +377,9 @@ pop.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.tagNa
 function closeDrawer(){dr.hidden=true;dr.textContent='';drawer=null}
 function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer()}
 function nextWorkday(){var t=parse(todayIso());do{t+=DAY}while([0,6].indexOf(new Date(t).getUTCDay())>=0);return iso(t)}
-function drawDrawer(){if(!drawer)return;drawer.refresh=null;setTimeout(function(){var n=dr.querySelector('.li.new');if(n)n.scrollIntoView({block:'center'})},0);var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in',leave:'Leave'}[tab];
+function drawDrawer(){if(!drawer)return;drawer.refresh=null;setTimeout(function(){var n=dr.querySelector('.li.new');if(n)n.scrollIntoView({block:'center'})},0);var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in',leave:'Leave',person:'Person'}[tab];
  dr.textContent='';dr.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';dr.append(h('div',{class:'dr-h'},h('h2',{id:'drT',text:title,style:'flex:1'}),h('button',{class:'quiet','aria-label':'Close',text:'✕',onclick:closeDrawer})),body);
- if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else if(tab==='leave')drawLeave(body,opt);else drawHolidays(body);dr.hidden=false}
+ if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else if(tab==='leave')drawLeave(body,opt);else if(tab==='person')drawPerson(body,opt);else drawHolidays(body);dr.hidden=false}
 function drawAccount(body){var roles={admin:'Admin',lead:'Lead',viewer:'View only'},p1=h('input',{id:'acP1',type:'password',autocomplete:'new-password'}),p2=h('input',{id:'acP2',type:'password',autocomplete:'new-password'}),err=h('div',{class:'err'});
  body.append(h('div',{class:'li'},h('div',null,h('b',{text:me?me.name:'Not on the planner’s list'}),h('small',{text:[me?me.email:acctB.textContent,me?roles[me.role]:''].filter(Boolean).join(' · ')}))));
  body.append(h('div',{class:'card'},h('h2',{text:'Change password'}),h('label',null,'New password',p1),h('label',null,'New password again',p2),err,h('div',{class:'acts'},h('button',{class:'primary',type:'button',text:'Save password',onclick:function(){
@@ -449,7 +453,9 @@ document.addEventListener('pointerdown',function(ev){if(!pop.hidden&&!pop.contai
 // ---------------------------------------------------------------- leave, entered by date
 // Leave is stored as week bookings on the Leave project, in actual hours off that week.
 // A date range becomes hours per week: working days in that week x hours per day, leaving out weekends and the office's public holidays.
-function leaveProj(){var id=null;projects.forEach(function(p,k){if(p.kind==='leave'&&!p.archived&&!id)id=k});return id}
+function leaveTypes(){var a=[];projects.forEach(function(p,k){if(p.kind==='leave'&&!p.archived)a.push({id:k,p:p})});a.sort(function(x,y){return isUnpaid(x.p)-isUnpaid(y.p)||String(x.p.name).localeCompare(String(y.p.name))});return a}
+function isUnpaid(pr){return /unpaid/i.test((pr&&pr.name)||'')?1:0}
+function leaveProj(){var a=leaveTypes();return a.length?a[0].id:null}
 function leavePlan(p,from,to,hpd){var weeks=[],skip=[],t=parse(from),end=parse(to),hol={};
  holidays.forEach(function(x){if(x.office===p.office&&x.d)hol[x.d]=x.name||'Public holiday'});
  for(;t<=end;t+=DAY){var wd=new Date(t).getUTCDay();if(wd===0||wd===6)continue;var d=iso(t);if(hol[d]){skip.push(hol[d]);continue}
@@ -463,6 +469,7 @@ function drawLeave(body,opt){var lp=leaveProj();
  var who=h('select',{id:'lvP'},[h('option',{value:'',text:'Choose a person'})].concat(list.map(function(x){return h('option',{value:x.id,text:x.p.name+' · '+(x.p.office||'')})})));
  var t0=nextWorkday(),from=h('input',{id:'lvS',type:'date',value:opt.from||t0}),to=h('input',{id:'lvE',type:'date',value:opt.to||opt.from||t0});
  var hpd=h('select',{id:'lvH'},h('option',{value:'8',text:'Full days (8 h)'}),h('option',{value:'4',text:'Half days (4 h)'}),h('option',{value:'custom',text:'Other hours a day'})),hc=h('input',{id:'lvHc',type:'number',min:'0.5',max:'8',step:'0.5',value:'6',style:'display:none'});
+ var typ=h('select',{id:'lvT'},leaveTypes().map(function(x){return h('option',{value:x.id,text:x.p.name})}));typ.value=lp;
  var pre=h('div',{class:'hint',id:'lvPre'}),err=h('div',{class:'err'}),mine=h('div');if(opt.p)who.value=opt.p;
  function hours(){return hpd.value==='custom'?+hc.value:+hpd.value}
  function plan(){var p=people.get(who.value);if(!p||!from.value||!to.value||to.value<from.value||!(hours()>0&&hours()<=8))return null;return{p:p,pl:leavePlan(p,from.value,to.value,hours())}}
@@ -471,23 +478,53 @@ function drawLeave(body,opt){var lp=leaveProj();
   else pre.textContent=x.pl.days?(x.pl.days+(x.pl.days===1?' working day, ':' working days, ')+x.pl.hours+' h off'+(x.pl.weeks.length>1?' across '+x.pl.weeks.length+' weeks':'')+'.'+(x.pl.skip.length?' Public holidays left out: '+x.pl.skip.join(', ')+'.':'')):'';
   if(x&&!x.pl.days)err.textContent='There are no working days in that range.';else if(to.value&&from.value&&to.value<from.value)err.textContent='The last day is before the first day.';
   drawMine()}
- function drawMine(){mine.textContent='';var pid=who.value;if(!pid)return;var arr=[];bookings.forEach(function(b,id){if(b.p===pid&&b.j===lp&&b.e>=addW(THIS,-1))arr.push({id:id,b:b})});arr.sort(function(a,b){return a.b.s<b.b.s?-1:1});
+ function drawMine(){mine.textContent='';var pid=who.value;if(!pid)return;var arr=[];bookings.forEach(function(b,id){if(b.p===pid&&(projects.get(b.j)||{}).kind==='leave'&&b.e>=addW(THIS,-1))arr.push({id:id,b:b})});arr.sort(function(a,b){return a.b.s<b.b.s?-1:1});
   mine.append(h('h2',{text:'Leave booked from last week on',style:'font-size:14px;margin:6px 0 2px'}));
   if(!arr.length)mine.append(h('div',{class:'hint',text:'None.'}));
-  arr.forEach(function(x){var wk=wdiff(x.b.s,x.b.e)+1,fri=iso(parse(x.b.e)+4*DAY);mine.append(h('div',{class:'li'},h('div',null,h('b',{text:(x.b.s===x.b.e?'Week of '+fmt(x.b.s)+'–'+fmtY(fri):fmt(x.b.s)+' to '+fmtY(fri))}),h('small',{text:x.b.h+' h off '+(wk>1?'each week, '+wk+' weeks':'that week')})),readOnly?null:h('button',{type:'button',class:'quiet','aria-label':'Remove this leave',text:'✕',onclick:function(){removeBooking(x.id)}})))})}
+  arr.forEach(function(x){var wk=wdiff(x.b.s,x.b.e)+1,fri=iso(parse(x.b.e)+4*DAY);mine.append(h('div',{class:'li'},h('div',null,h('b',{text:(x.b.s===x.b.e?'Week of '+fmt(x.b.s)+'–'+fmtY(fri):fmt(x.b.s)+' to '+fmtY(fri))}),h('small',{text:((projects.get(x.b.j)||{}).name||'Leave')+' · '+x.b.h+' h off '+(wk>1?'each week, '+wk+' weeks':'that week')})),readOnly?null:h('button',{type:'button',class:'quiet','aria-label':'Remove this leave',text:'✕',onclick:function(){removeBooking(x.id)}})))})}
  [who,from,to,hpd,hc].forEach(function(el){el.addEventListener('change',preview);el.addEventListener('input',preview)});
  from.addEventListener('change',function(){if(!to.value||to.value<from.value)to.value=from.value;preview()});
  drawer.refresh=drawMine;
  body.append(h('div',{class:'hint',text:'Enter leave by date. It is saved as hours off in each week, and leaves out weekends and public holidays.'}),
-  h('div',{class:'card'},h('h2',{text:'Add leave'}),h('label',null,'Person',who),h('div',{class:'two'},h('label',null,'First day off',from),h('label',null,'Last day off',to)),h('label',null,'How much of each day',hpd),hc,pre,err,
+  h('div',{class:'card'},h('h2',{text:'Add leave'}),h('label',null,'Person',who),h('label',null,'Type of leave',typ),h('div',{class:'two'},h('label',null,'First day off',from),h('label',null,'Last day off',to)),h('label',null,'How much of each day',hpd),hc,pre,err,
    h('div',{class:'acts'},h('button',{class:'primary',type:'button',id:'lvAdd',text:'Add leave',onclick:function(){var x=plan();
     if(!who.value){err.textContent='Choose a person.';return}if(!from.value||!to.value){err.textContent='Enter both days.';return}if(to.value<from.value){err.textContent='The last day is before the first day.';return}if(!(hours()>0&&hours()<=8)){err.textContent='Hours a day must be between 0.5 and 8.';return}
     if(!x.pl.days){err.textContent='There are no working days in that range.';return}
     var btn=this;btn.disabled=true;setTimeout(function(){btn.disabled=false},800);
-    var made=[];x.pl.runs.forEach(function(r){var id=rid('b'),d={p:who.value,j:lp,s:r.s,e:r.e,h:r.h,t:'c'};if(uid)d.by=uid;d.at=Date.now();bookings.set(id,d);made.push([id,d])});schedule();var nd=nextWorkday();from.value=nd;to.value=nd;preview();
+    var made=[];x.pl.runs.forEach(function(r){var id=rid('b'),d={p:who.value,j:typ.value||lp,s:r.s,e:r.e,h:r.h,t:'c'};if(uid)d.by=uid;d.at=Date.now();bookings.set(id,d);made.push([id,d])});schedule();var nd=nextWorkday();from.value=nd;to.value=nd;preview();
     Promise.all(made.map(function(m){return put('bookings/'+m[0],m[1])})).then(function(){say(x.p.name+': '+x.pl.hours+' h of leave added',function(){made.forEach(function(m){bookings.delete(m[0]);del('bookings/'+m[0]).catch(fail)});schedule();refreshDrawer()})},function(e){made.forEach(function(m){bookings.delete(m[0])});fail(e)})}}))),mine);
  preview()}
 document.getElementById('oLeave').onclick=function(){drawer&&drawer.tab==='leave'?closeDrawer():openDrawer('leave')};
+
+// ---------------------------------------------------------------- one person's figures
+// Same rules as the schedule (Data model and rules, section 5), worked out week by week for any period.
+function personWeek(p,list,w){var f=full(p),o=holH.get(p.office+'|'+w),hol=o?Math.min(o.h,40)*(f/40):0,cap=Math.max(0,f-hol),lv=0,lu=0,job=0,pen=0,adm=0,jobs={};
+ list.forEach(function(b){if(b.s>w||b.e<w)return;var pr=projects.get(b.j)||{},k=pr.kind||'job',v=+b.h;if(k==='leave'){lv+=v;if(isUnpaid(pr))lu+=v}else if(k==='admin')adm+=v;else if(b.t==='p')pen+=v;else{job+=v;jobs[b.j]=(jobs[b.j]||0)+v}});
+ var l2=Math.min(cap,lv),av=Math.max(0,cap-l2),sh=f?av/f:0;Object.keys(jobs).forEach(function(k){jobs[k]*=sh});
+ return{full:f,hol:hol,cap:cap,lv:l2,lu:Math.min(l2,lu),av:av,job:job*sh,pen:pen*sh,adm:adm*sh,jobs:jobs,over:job+pen+adm>f+0.5}}
+function personPeriod(pid,from,to){var p=people.get(pid),list=[],t={weeks:0,av:0,job:0,pen:0,adm:0,lv:0,lu:0,hol:0,cap:0,over:0,months:{},jobs:{}};if(!p)return t;
+ bookings.forEach(function(b){if(b.p===pid&&b.e>=from&&b.s<=to)list.push(b)});
+ for(var w=monday(from);w<=to;w=addW(w,1)){var x=personWeek(p,list,w),mk=w.slice(0,7),m=t.months[mk]||(t.months[mk]={av:0,job:0,pen:0,lv:0,hol:0,adm:0});t.weeks++;
+  ['av','job','pen','adm','lv','hol','cap'].forEach(function(k){t[k]+=x[k];if(m[k]!=null)m[k]+=x[k]});t.lu+=x.lu;if(x.over)t.over++;Object.keys(x.jobs).forEach(function(k){t.jobs[k]=(t.jobs[k]||0)+x.jobs[k]})}
+ return t}
+function days(hrs){var d=Math.round(hrs/8*2)/2;return d+(d===1?' day':' days')}
+function drawPerson(body,opt){var pid=opt.p,p=people.get(pid);if(!p){body.append(h('div',{class:'hint',text:'Person not found.'}));return}
+ var yr=opt.y||+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',today=todayIso(),all=personPeriod(pid,Y0,Y1),past=personPeriod(pid,Y0,today<Y1?today:Y1),ahead=personPeriod(pid,addW(THIS,0),addW(THIS,11));
+ var u=all.av>0?all.job/all.av:NaN,up=past.av>0&&today>=Y0?past.job/past.av:NaN,ua=ahead.av>0?ahead.job/ahead.av:NaN,lvPaid=all.lv-all.lu,lvTakenPaid=today>=Y0?past.lv-past.lu:0,lvTakenUn=today>=Y0?past.lu:0;
+ function tile(lbl,val,sub,cls){return h('div',{class:'tile'},h('small',{text:lbl}),h('b',{class:cls||null,text:val}),sub?h('small',{text:sub}):null)}
+ var g=p.group;body.append(h('div',null,h('b',{text:p.name,style:'font-size:16px'}),h('div',{class:'hint',text:[p.role,p.office,g,(+p.fte!==1?Math.round(p.fte*40)+' h a week':'')].filter(Boolean).join(' · ')+(g===OVER?' · overhead, not counted in utilisation':'')})),
+  h('div',{class:'grp'},h('button',{type:'button','aria-label':'Previous year',text:'◀',onclick:function(){drawer.opt.y=yr-1;drawDrawer()}}),h('b',{text:String(yr),style:'padding:0 8px'}),h('button',{type:'button','aria-label':'Next year',text:'▶',onclick:function(){drawer.opt.y=yr+1;drawDrawer()}})),
+  h('div',{class:'tiles'},tile('Utilisation '+yr,pct(u),'booked work over available hours',isFinite(u)?uclass(u,g):null),tile('Year to date',isFinite(up)?pct(up):'–',today<Y0?'year not started':'',isFinite(up)?uclass(up,g):null),tile('Next 12 weeks',pct(ua),Math.round(Math.max(0,ahead.av-ahead.job-ahead.pen-ahead.adm))+' h free',isFinite(ua)?uclass(ua,g):null),
+   tile('Paid leave '+yr,days(lvPaid),'taken '+days(lvTakenPaid)+', booked ahead '+days(Math.max(0,lvPaid-lvTakenPaid))),tile('Unpaid leave '+yr,days(all.lu),'taken '+days(lvTakenUn)),tile('Public holidays '+yr,days(all.hol),p.office),tile('Over-booked weeks',String(all.over),yr+'')));
+ var tb=h('tbody'),ks=Object.keys(all.months).sort();ks.forEach(function(k){var m=all.months[k],v=m.av>0?m.job/m.av:NaN;tb.append(h('tr',null,h('td',{text:mLabel(k)}),cell(Math.round(m.av)),cell(Math.round(m.job)),cell(m.pen?Math.round(m.pen):''),cell(m.lv?Math.round(m.lv):''),cell(m.hol?Math.round(m.hol):''),m.av>0?cell(pct(v),uclass(v,g)):cell('–')))});
+ tb.append(h('tr',{class:'tot'},h('td',{text:'Year'}),cell(Math.round(all.av)),cell(Math.round(all.job)),cell(all.pen?Math.round(all.pen):''),cell(Math.round(all.lv)),cell(Math.round(all.hol)),cell(pct(u))));
+ body.append(h('h2',{text:'By month (hours)',style:'font-size:14px;margin:4px 0 0'}),h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'Month'}),h('th',{text:'Available'}),h('th',{text:'Booked'}),h('th',{text:'Pencilled'}),h('th',{text:'Leave'}),h('th',{text:'Holidays'}),h('th',{text:'Util.'}))),tb)),
+  h('div',{class:'hint',text:'Available is after leave and public holidays. Utilisation counts confirmed job hours only; pencilled and admin time are left out. Weeks are counted in the month their Monday falls in.'}));
+ var jl=Object.keys(all.jobs).map(function(k){return[k,all.jobs[k]]}).sort(function(a,b){return b[1]-a[1]});
+ var jb=h('div');jl.forEach(function(x){jb.append(h('div',{class:'li'},h('div',null,h('b',{text:(projects.get(x[0])||{}).name||'Unknown job'})),h('small',{text:Math.round(x[1])+' h'})))});
+ body.append(h('h2',{text:'Jobs booked in '+yr,style:'font-size:14px;margin:4px 0 0'}),jl.length?jb:h('div',{class:'hint',text:'None.'}));
+ if(!readOnly)body.append(h('div',{class:'acts'},h('button',{type:'button',text:'Add leave for '+p.name.split(' ')[0],onclick:function(){openDrawer('leave',{p:pid})}})));
+ drawer.refresh=function(){var y=drawer.opt.y;drawDrawer();drawer.opt.y=y}}
 // ---------------------------------------------------------------- report: utilisation, hiring requirements, risks
 // Rules are in the project's "Report spec" and "Data model and rules". Thresholds come from settings.hiring and settings.bands.
 var HIRE={short_fte:1,min_weeks:8,firm_win:0.6,lead_weeks:10,cover_fte:0.5,spare_util:0.7,spare_weeks:6,near_weeks:8,spare_horizon:16};
@@ -591,7 +628,15 @@ function drawReport(){var el=document.getElementById('rep');if(!repOn){el.hidden
  var pb=h('tbody');R.jobs.forEach(function(j){var cb=h('input',{type:'checkbox','aria-label':'Include '+j.pr.name});cb.checked=j.on;cb.disabled=readOnly;cb.onchange=function(){var v=cb.checked,pr=projects.get(j.id);pr.include=v;schedule();SB.from('projects').update({include:v}).eq('id',j.id).select('id').then(function(r){var d=ok(r);if(!d||!d.length)throw refused();say(v?'Job switched on':'Job switched off')}).catch(function(e){pr.include=!v;fail(e)})};
   pb.append(h('tr',{style:j.on?null:'opacity:.45'},h('td',null,cb),h('td',{class:'l',text:j.pr.name}),h('td',{class:'l',text:j.pr.client||''}),cell(j.pr.value_aud!=null?'$'+Math.round(j.pr.value_aud/1000).toLocaleString()+'k':''),cell(pct(j.win)),cell(j.start?fmtY(j.start):''),cell(j.dur?j.dur+' wk':''),cell(Math.round(j.tot).toLocaleString()+' h'),cell(Math.round(j.unbooked).toLocaleString()+' h'),cell(j.pr.hours_basis==='priced'?'Priced':'Estimate')))});
  ps.append(h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'On'}),h('th',{class:'l',text:'Job'}),h('th',{class:'l',text:'Client'}),h('th',{text:'Value'}),h('th',{text:'Win'}),h('th',{text:'Start'}),h('th',{text:'Length'}),h('th',{text:'Hours'}),h('th',{text:'Unbooked'}),h('th',{text:'From'}))),pb)));
- el.append(hs,h('div',{class:'rp-grid'},rs,ws),us,ss,ps);el.scrollTop=keep}
+ var yr=+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',pt=h('tbody'),rows=[];
+ people.forEach(function(p,id){if(p.archived)return;var a=personPeriod(id,addW(THIS,0),addW(THIS,11)),y=personPeriod(id,Y0,Y1),past=personPeriod(id,Y0,todayIso());
+  rows.push({id:id,p:p,u12:a.av>0?a.job/a.av:NaN,uy:y.av>0?y.job/y.av:NaN,free:Math.max(0,a.av-a.job-a.pen-a.adm),paid:y.lv-y.lu,unpaid:y.lu,taken:past.lv,over:a.over})});
+ rows.sort(function(a,b){return String(a.p.office).localeCompare(String(b.p.office))||String(a.p.name).localeCompare(String(b.p.name))});
+ rows.forEach(function(r){var nm=h('button',{type:'button',class:'quiet',style:'padding:0;text-align:left;color:var(--accent)',text:r.p.name,onclick:function(){openDrawer('person',{p:r.id})}}),ov=r.p.group===OVER;
+  pt.append(h('tr',null,h('td',null,nm),h('td',{class:'l',text:r.p.office+' · '+r.p.group}),ov?cell('overhead'):isFinite(r.u12)?cell(pct(r.u12),uclass(r.u12,r.p.group)):cell('–'),ov?cell(''):isFinite(r.uy)?cell(pct(r.uy),uclass(r.uy,r.p.group)):cell('–'),cell(Math.round(r.free)+' h'),cell(r.over?String(r.over):''),cell(days(r.paid)),cell(r.unpaid?days(r.unpaid):''),cell(days(r.taken))))});
+ var pp=h('section',{class:'rp-s'},h('h3',{text:'People'}),h('p',{text:'Click a name for their month-by-month figures. Utilisation is confirmed job hours over available hours. Leave is for '+yr+' and includes leave booked ahead.'}),
+  h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'Person'}),h('th',{class:'l',text:'Office and group'}),h('th',{text:'Util. next 12 wk'}),h('th',{text:'Util. '+yr}),h('th',{text:'Free next 12 wk'}),h('th',{text:'Over-booked wk'}),h('th',{text:'Paid leave '+yr}),h('th',{text:'Unpaid leave'}),h('th',{text:'Leave taken to date'}))),pt)));
+ el.append(hs,h('div',{class:'rp-grid'},rs,ws),us,ss,pp,ps);el.scrollTop=keep}
 // Excel export: a real .xlsx with numbers, loaded on first use.
 function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise(function(res,rej){var sc2=document.createElement('script');sc2.src='vendor/xlsx-0.18.5.full.min.js';sc2.onload=function(){res(window.XLSX)};sc2.onerror=rej;document.head.append(sc2)})}
 function mLong(k){return MON[+k.slice(5,7)-1]+' '+k.slice(0,4)}

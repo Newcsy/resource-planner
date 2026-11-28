@@ -64,7 +64,7 @@ select test.sees('not on the list: sees no sign-ins',     :stranger, 'public.app
 select test.sees('viewer: sees all people',               :viewer,   'public.people',      7);
 select test.sees('viewer: sees all bookings',             :viewer,   'public.bookings',    8);
 select test.sees('viewer: sees all holidays',             :viewer,   'public.holidays',    6);
-select test.sees('viewer: sees all projects',             :viewer,   'public.projects',    4);
+select test.sees('viewer: sees all projects',             :viewer,   'public.projects',    5);
 select test.sees('viewer: sees only own sign-in',         :viewer,   'public.app_users',   1);
 select test.sees('viewer: sees no change log',            :viewer,   'public.change_log',  0);
 select test.sees('lead: sees only own sign-in',           :lead,     'public.app_users',   1);

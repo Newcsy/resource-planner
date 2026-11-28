@@ -166,6 +166,8 @@ def main():
         check('keyboard: clicking a name focuses their first bar', pg.evaluate("document.activeElement.dataset.id"), 'b001')
         pg.keyboard.press('ArrowDown')
         check('keyboard: arrow down moves to the next person', pg.evaluate("document.activeElement.closest('.row').innerText.indexOf('Priya Nair') >= 0"), True)
+        check('person: clicking a name opens their figures', pg.locator('#dr .tiles').count(), 1)
+        pg.locator('#dr button[aria-label="Close"]').click()
         # regression: with a search filter on, a drag books the person on the visible row
         pg.fill('#fText', 'Mei')
         row = track('Mei Tanaka'); bb = row.bounding_box()
@@ -205,6 +207,21 @@ def main():
         pg.wait_for_function("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').length === %d" % (n0 + 2))
         rows = pg.evaluate("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').slice(-2).map(c => [c.rows[0].start_week, c.rows[0].end_week, c.rows[0].hours, c.rows[0].project_id])")
         check('leave: saved as hours off per week', sorted(rows), [['2026-12-21', '2026-12-21', 32, 'j04'], ['2026-12-28', '2026-12-28', 24, 'j04']])
+        # unpaid leave goes to the Unpaid leave project
+        pg.select_option('#lvT', label='Unpaid leave')
+        pg.fill('#lvS', '2027-02-01'); pg.fill('#lvE', '2027-02-02'); pg.dispatch_event('#lvE', 'change')
+        pg.click('#lvAdd')
+        pg.wait_for_function("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').slice(-1)[0].rows[0].project_id === 'j05'")
+        check('leave: unpaid saved as unpaid', last('bookings')['rows'][0]['hours'], 16)
+        pg.keyboard.press('Escape')
+        # one person's figures
+        pg.locator('.row.person', has_text='Priya Nair').locator('.who b').click()
+        pg.wait_for_selector('#dr .tiles')
+        t = pg.inner_text('#dr')
+        check('person: panel shows utilisation, leave and holidays', all(x in t for x in ['Utilisation 2026', 'Paid leave 2026', 'Unpaid leave 2026', 'Public holidays 2026', 'By month (hours)']), True)
+        pg.locator('#dr button[aria-label="Next year"]').click()
+        t = pg.inner_text('#dr')
+        check('person: next year shows the unpaid leave', 'Unpaid leave 2027' in t and '2 days' in t, True)
         pg.keyboard.press('Escape')
         pg.click('#oPeople')
         check('lead: cannot add people', [pg.locator('#dr button', has_text='New person').count(), pg.locator('#dr .hint').inner_text()],
@@ -255,6 +272,7 @@ def main():
         flags = pg.locator('#rep .flag').all_inner_texts()
         check('report: drafting shortfall flagged as Hire', 'Hire' in flags, True)
         check('report: electrical with nobody in it flagged as Subcontract', 'Subcontract' in flags, True)
+        check('report: people table', 'Leave taken to date' in text and 'Priya Nair' in text, True)
         check('report: pipeline job listed', '26-9999 Big Pipeline Job' in text, True)
         check('report: Chennai kept out of the design total', 'Design total, without Chennai' in text, True)
         pg.locator('#rep button', has_text='Full hours').click()

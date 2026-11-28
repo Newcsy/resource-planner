@@ -504,7 +504,8 @@ function personWeek(p,list,w){var f=full(p),o=holH.get(p.office+'|'+w),hol=o?Mat
  return{full:f,hol:hol,cap:cap,lv:l2,lu:Math.min(l2,lu),av:av,job:job*sh,pen:pen*sh,adm:adm*sh,jobs:jobs,over:job+pen+adm>f+0.5}}
 function personPeriod(pid,from,to){var p=people.get(pid),list=[],t={weeks:0,av:0,job:0,pen:0,adm:0,lv:0,lu:0,hol:0,cap:0,over:0,months:{},jobs:{}};if(!p)return t;
  bookings.forEach(function(b){if(b.p===pid&&b.e>=from&&b.s<=to)list.push(b)});
- for(var w=monday(from);w<=to;w=addW(w,1)){var x=personWeek(p,list,w),mk=w.slice(0,7),m=t.months[mk]||(t.months[mk]={av:0,job:0,pen:0,lv:0,hol:0,adm:0});t.weeks++;
+ var w0=monday(from);if(w0<from)w0=addW(w0,1);var ds=settings.floatFrom;if(ds&&w0<ds)w0=monday(ds);t.from=w0;
+ for(var w=w0;w<=to;w=addW(w,1)){var x=personWeek(p,list,w),mk=w.slice(0,7),m=t.months[mk]||(t.months[mk]={av:0,job:0,pen:0,lv:0,hol:0,adm:0});t.weeks++;
   ['av','job','pen','adm','lv','hol','cap'].forEach(function(k){t[k]+=x[k];if(m[k]!=null)m[k]+=x[k]});t.lu+=x.lu;if(x.over)t.over++;Object.keys(x.jobs).forEach(function(k){t.jobs[k]=(t.jobs[k]||0)+x.jobs[k]})}
  return t}
 function days(hrs){var d=Math.round(hrs/8*2)/2;return d+(d===1?' day':' days')}
@@ -519,7 +520,7 @@ function drawPerson(body,opt){var pid=opt.p,p=people.get(pid);if(!p){body.append
  var tb=h('tbody'),ks=Object.keys(all.months).sort();ks.forEach(function(k){var m=all.months[k],v=m.av>0?m.job/m.av:NaN;tb.append(h('tr',null,h('td',{text:mLabel(k)}),cell(Math.round(m.av)),cell(Math.round(m.job)),cell(m.pen?Math.round(m.pen):''),cell(m.lv?Math.round(m.lv):''),cell(m.hol?Math.round(m.hol):''),m.av>0?cell(pct(v),uclass(v,g)):cell('–')))});
  tb.append(h('tr',{class:'tot'},h('td',{text:'Year'}),cell(Math.round(all.av)),cell(Math.round(all.job)),cell(all.pen?Math.round(all.pen):''),cell(Math.round(all.lv)),cell(Math.round(all.hol)),cell(pct(u))));
  body.append(h('h2',{text:'By month (hours)',style:'font-size:14px;margin:4px 0 0'}),h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'Month'}),h('th',{text:'Available'}),h('th',{text:'Booked'}),h('th',{text:'Pencilled'}),h('th',{text:'Leave'}),h('th',{text:'Holidays'}),h('th',{text:'Util.'}))),tb)),
-  h('div',{class:'hint',text:'Available is after leave and public holidays. Utilisation counts confirmed job hours only; pencilled and admin time are left out. Weeks are counted in the month their Monday falls in.'}));
+  h('div',{class:'hint',text:(settings.floatFrom&&settings.floatFrom>Y0?'Figures start from the week of '+fmtY(settings.floatFrom)+', when the schedule was first loaded. ':'')+'Available is after leave and public holidays. Utilisation counts confirmed job hours only; pencilled and admin time are left out. Weeks are counted in the month their Monday falls in.'}));
  var jl=Object.keys(all.jobs).map(function(k){return[k,all.jobs[k]]}).sort(function(a,b){return b[1]-a[1]});
  var jb=h('div');jl.forEach(function(x){jb.append(h('div',{class:'li'},h('div',null,h('b',{text:(projects.get(x[0])||{}).name||'Unknown job'})),h('small',{text:Math.round(x[1])+' h'})))});
  body.append(h('h2',{text:'Jobs booked in '+yr,style:'font-size:14px;margin:4px 0 0'}),jl.length?jb:h('div',{class:'hint',text:'None.'}));

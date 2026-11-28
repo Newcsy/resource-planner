@@ -153,7 +153,7 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
   <select id="fOffice" aria-label="Filter by office"><option value="">All offices</option></select>
   <input id="fText" type="search" placeholder="Find a person or job" aria-label="Find a person or job" style="width:180px">
   <div class="spacer"></div>
-  <button id="oRep" aria-pressed="false">Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
+  <button id="oLeave" hidden>Add leave</button><button id="oRep" aria-pressed="false">Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
   <button id="oAcct" hidden></button>
 </header>
 <div id="note" class="note" hidden></div>
@@ -336,6 +336,7 @@ function openBooking(o,x,y){var b=o.isNew?{p:o.p,s:o.s,e:o.e,h:40,t:'c',j:lastPr
  pop.append(h('h2',{id:'popT',text:(o.isNew?'Book ':'Edit booking for ')+person.name}),h('label',null,'Job',sel),
   h('div',{class:'two'},h('label',null,'From week of',from),h('label',null,'To week of',to)),
   h('label',null,'Hours a week',hrs),quick,hrsHint,
+  leaveProj()&&o.isNew?h('div',{class:'quick'},h('button',{type:'button',text:'Make this leave',onclick:function(){sel.value=leaveProj();hint()}}),h('button',{type:'button',text:'Enter leave by date…',onclick:function(){closePop();openDrawer('leave',{p:b.p,from:from.value,to:iso(parse(to.value)+4*DAY)})}})):null,
   h('label',{style:'flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px'},pen,'Pencilled, not confirmed'),hol,err,
   h('div',{class:'acts'},o.isNew?null:h('button',{class:'danger',type:'button',text:'Remove',style:'margin-right:auto',onclick:function(){closePop();removeBooking(o.id)}}),h('button',{type:'button',text:'Cancel',onclick:closePop}),
    h('button',{class:'primary',type:'button',text:o.isNew?'Book':'Save',onclick:function(){var j=sel.value,hv=+hrs.value,s=from.value&&monday(from.value),e=to.value&&monday(to.value);
@@ -346,9 +347,9 @@ function openBooking(o,x,y){var b=o.isNew?{p:o.p,s:o.s,e:o.e,h:40,t:'c',j:lastPr
 
 function closeDrawer(){dr.hidden=true;dr.textContent='';drawer=null}
 function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer()}
-function drawDrawer(){if(!drawer)return;var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in'}[tab];
+function drawDrawer(){if(!drawer)return;var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in',leave:'Leave'}[tab];
  dr.textContent='';dr.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';dr.append(h('div',{class:'dr-h'},h('h2',{id:'drT',text:title,style:'flex:1'}),h('button',{class:'quiet','aria-label':'Close',text:'✕',onclick:closeDrawer})),body);
- if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else drawHolidays(body);dr.hidden=false}
+ if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else if(tab==='leave')drawLeave(body,opt);else drawHolidays(body);dr.hidden=false}
 function drawAccount(body){var roles={admin:'Admin',lead:'Lead',viewer:'View only'},p1=h('input',{id:'acP1',type:'password',autocomplete:'new-password'}),p2=h('input',{id:'acP2',type:'password',autocomplete:'new-password'}),err=h('div',{class:'err'});
  body.append(h('div',{class:'li'},h('div',null,h('b',{text:me?me.name:'Not on the planner’s list'}),h('small',{text:[me?me.email:acctB.textContent,me?roles[me.role]:''].filter(Boolean).join(' · ')}))));
  body.append(h('div',{class:'card'},h('h2',{text:'Change password'}),h('label',null,'New password',p1),h('label',null,'New password again',p2),err,h('div',{class:'acts'},h('button',{class:'primary',type:'button',text:'Save password',onclick:function(){
@@ -414,6 +415,45 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(!pop.h
 document.addEventListener('pointerdown',function(ev){if(!pop.hidden&&!pop.contains(ev.target)&&!sc.contains(ev.target))closePop()});
 
 
+
+// ---------------------------------------------------------------- leave, entered by date
+// Leave is stored as week bookings on the Leave project, in actual hours off that week.
+// A date range becomes hours per week: working days in that week x hours per day, leaving out weekends and the office's public holidays.
+function leaveProj(){var id=null;projects.forEach(function(p,k){if(p.kind==='leave'&&!p.archived&&!id)id=k});return id}
+function leavePlan(p,from,to,hpd){var weeks=[],skip=[],t=parse(from),end=parse(to),hol={};
+ holidays.forEach(function(x){if(x.office===p.office&&x.d)hol[x.d]=x.name||'Public holiday'});
+ for(;t<=end;t+=DAY){var wd=new Date(t).getUTCDay();if(wd===0||wd===6)continue;var d=iso(t);if(hol[d]){skip.push(hol[d]);continue}
+  var w=monday(d),last=weeks[weeks.length-1];if(!last||last.w!==w){last={w:w,days:0};weeks.push(last)}last.days++}
+ weeks.forEach(function(x){x.h=Math.min(40,Math.round(x.days*hpd*10)/10)});
+ var runs=[];weeks.forEach(function(x){var r=runs[runs.length-1];if(r&&r.h===x.h&&addW(r.e,1)===x.w)r.e=x.w;else runs.push({s:x.w,e:x.w,h:x.h})});
+ var days=weeks.reduce(function(a,x){return a+x.days},0);return{weeks:weeks,runs:runs,skip:skip,days:days,hours:weeks.reduce(function(a,x){return a+x.h},0)}}
+function drawLeave(body,opt){var lp=leaveProj();
+ if(!lp){body.append(h('div',{class:'hint',text:'There is no Leave project. Add one in Projects with the type Leave.'}));return}
+ var list=[];people.forEach(function(p,id){if(!p.archived)list.push({id:id,p:p})});list.sort(function(a,b){return String(a.p.name).localeCompare(String(b.p.name))});
+ var who=h('select',{id:'lvP'},[h('option',{value:'',text:'Choose a person'})].concat(list.map(function(x){return h('option',{value:x.id,text:x.p.name+' · '+(x.p.office||'')})})));
+ var t0=todayIso(),from=h('input',{id:'lvS',type:'date',value:opt.from||t0}),to=h('input',{id:'lvE',type:'date',value:opt.to||opt.from||t0});
+ var hpd=h('select',{id:'lvH'},h('option',{value:'8',text:'Full days (8 h)'}),h('option',{value:'4',text:'Half days (4 h)'}),h('option',{value:'custom',text:'Other hours a day'})),hc=h('input',{id:'lvHc',type:'number',min:'0.5',max:'8',step:'0.5',value:'6',style:'display:none'});
+ var pre=h('div',{class:'hint',id:'lvPre'}),err=h('div',{class:'err'}),mine=h('div');if(opt.p)who.value=opt.p;
+ function hours(){return hpd.value==='custom'?+hc.value:+hpd.value}
+ function plan(){var p=people.get(who.value);if(!p||!from.value||!to.value||to.value<from.value||!(hours()>0&&hours()<=8))return null;return{p:p,pl:leavePlan(p,from.value,to.value,hours())}}
+ function preview(){hc.style.display=hpd.value==='custom'?'':'none';var x=plan();err.textContent='';
+  if(!x){pre.textContent=to.value&&from.value&&to.value<from.value?'The last day is before the first day.':'';}
+  else pre.textContent=x.pl.days?(x.pl.days+(x.pl.days===1?' working day, ':' working days, ')+x.pl.hours+' h off'+(x.pl.weeks.length>1?' across '+x.pl.weeks.length+' weeks':'')+'.'+(x.pl.skip.length?' Leaves out '+x.pl.skip.join(', ')+', already a public holiday.':'')):'No working days in that range.';
+  drawMine()}
+ function drawMine(){mine.textContent='';var pid=who.value;if(!pid)return;var arr=[];bookings.forEach(function(b,id){if(b.p===pid&&b.j===lp&&b.e>=addW(THIS,-1))arr.push({id:id,b:b})});arr.sort(function(a,b){return a.b.s<b.b.s?-1:1});
+  mine.append(h('h2',{text:'Leave booked from last week on',style:'font-size:14px;margin:6px 0 2px'}));
+  if(!arr.length)mine.append(h('div',{class:'hint',text:'None.'}));
+  arr.forEach(function(x){var wk=wdiff(x.b.s,x.b.e)+1;mine.append(h('div',{class:'li'},h('div',null,h('b',{text:(x.b.s===x.b.e?'Week of '+fmtY(x.b.s):fmtY(x.b.s)+' to week of '+fmtY(x.b.e))}),h('small',{text:x.b.h+' h off '+(wk>1?'each week, '+wk+' weeks':'that week')})),readOnly?null:h('button',{type:'button',class:'quiet','aria-label':'Remove this leave',text:'✕',onclick:function(){removeBooking(x.id)}})))})}
+ [who,from,to,hpd,hc].forEach(function(el){el.addEventListener('change',preview);el.addEventListener('input',preview)});
+ body.append(h('div',{class:'hint',text:'Enter leave by date. It is saved as hours off in each week, and leaves out weekends and public holidays.'}),
+  h('div',{class:'card'},h('h2',{text:'Add leave'}),h('label',null,'Person',who),h('div',{class:'two'},h('label',null,'First day off',from),h('label',null,'Last day off',to)),h('label',null,'How much of each day',hpd),hc,pre,err,
+   h('div',{class:'acts'},h('button',{class:'primary',type:'button',id:'lvAdd',text:'Add leave',onclick:function(){var x=plan();
+    if(!who.value){err.textContent='Choose a person.';return}if(!from.value||!to.value){err.textContent='Enter both days.';return}if(to.value<from.value){err.textContent='The last day is before the first day.';return}if(!(hours()>0&&hours()<=8)){err.textContent='Hours a day must be between 0.5 and 8.';return}
+    if(!x.pl.days){err.textContent='There are no working days in that range.';return}
+    var made=[];x.pl.runs.forEach(function(r){var id=rid('b'),d={p:who.value,j:lp,s:r.s,e:r.e,h:r.h,t:'c'};if(uid)d.by=uid;d.at=Date.now();bookings.set(id,d);made.push([id,d])});schedule();drawMine();
+    Promise.all(made.map(function(m){return put('bookings/'+m[0],m[1])})).then(function(){say(x.p.name+': '+x.pl.hours+' h of leave added',function(){made.forEach(function(m){bookings.delete(m[0]);del('bookings/'+m[0]).catch(fail)});schedule();if(drawer&&drawer.tab==='leave')drawMine()})},function(e){made.forEach(function(m){bookings.delete(m[0])});fail(e)})}}))),mine);
+ preview()}
+document.getElementById('oLeave').onclick=function(){drawer&&drawer.tab==='leave'?closeDrawer():openDrawer('leave')};
 // ---------------------------------------------------------------- report: utilisation, hiring requirements, risks
 // Rules are in the project's "Report spec" and "Data model and rules". Thresholds come from settings.hiring and settings.bands.
 var HIRE={short_fte:1,min_weeks:8,firm_win:0.6,lead_weeks:10,cover_fte:0.5,spare_util:0.7,spare_weeks:6,near_weeks:8,spare_horizon:16};
@@ -545,7 +585,7 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
   if(!u){me=false;readOnly=true;acctB.textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');acctB.textContent=me.name;acctB.hidden=false;setStatus();schedule();
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');acctB.textContent=me.name;acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;

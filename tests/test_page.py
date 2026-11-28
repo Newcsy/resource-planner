@@ -157,6 +157,18 @@ def main():
         pg.wait_for_function("document.querySelectorAll('.b').length === 9")
         check('undo puts it back', last('bookings')['op'], 'upsert')
 
+        pg.click('#oLeave')
+        pg.select_option('#lvP', label='Priya Nair · Perth')
+        pg.fill('#lvS', '2026-12-21')
+        pg.fill('#lvE', '2027-01-01')
+        pg.dispatch_event('#lvE', 'change')
+        check('leave: preview leaves out weekends and holidays', pg.inner_text('#lvPre').startswith('7 working days, 56 h off across 2 weeks.'), True)
+        n0 = pg.evaluate("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').length")
+        pg.click('#lvAdd')
+        pg.wait_for_function("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').length === %d" % (n0 + 2))
+        rows = pg.evaluate("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').slice(-2).map(c => [c.rows[0].start_week, c.rows[0].end_week, c.rows[0].hours, c.rows[0].project_id])")
+        check('leave: saved as hours off per week', sorted(rows), [['2026-12-21', '2026-12-21', 32, 'j04'], ['2026-12-28', '2026-12-28', 24, 'j04']])
+        pg.keyboard.press('Escape')
         pg.click('#oPeople')
         check('lead: cannot add people', [pg.locator('#dr button', has_text='New person').count(), pg.locator('#dr .hint').inner_text()],
               [0, 'Only an admin can add or change people.'])

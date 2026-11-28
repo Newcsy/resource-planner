@@ -1,0 +1,99 @@
+// Browser tests only. Stands in for the Supabase library so the page can be tested without a database.
+// It keeps tables in memory, applies the same who-can-write rules as db/schema.sql, and echoes writes back as live updates.
+// The test replaces __SEED__ with planner data and serves this file in place of vendor/supabase-*.js.
+window.supabase = (function () {
+  var SEED = __SEED__;
+  var USERS = {
+    'admin@example.test': { id: 'u-admin', role: 'admin', name: 'Ada Admin' },
+    'lead@example.test': { id: 'u-lead', role: 'lead', name: 'Lee Lead' },
+    'viewer@example.test': { id: 'u-viewer', role: 'viewer', name: 'Vic Viewer' },
+    'stranger@example.test': { id: 'u-stranger', role: null, name: '' }
+  };
+  var WRITE = { bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'] };
+  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [] }, holId = 1;
+  SEED.forEach(function (pair) {
+    var p = pair[0].split('/'), d = pair[1];
+    if (p[0] === 'people') tables.people.push({ id: p[1], name: d.name, role: d.role, office: d.office, grp: d.group, fte: d.fte, sort: d.order, archived: !!d.archived });
+    else if (p[0] === 'projects') tables.projects.push({ id: p[1], name: d.name, client: d.client, kind: d.kind, status: d.status, color: d.color, archived: !!d.archived });
+    else if (p[0] === 'bookings') tables.bookings.push({ id: p[1], person_id: d.p, project_id: d.j, start_week: d.s, end_week: d.e, hours: d.h, pencilled: d.t === 'p' });
+    else if (pair[0] === 'meta/holidays') d.items.forEach(function (it) { tables.holidays.push({ id: holId++, office: it.office, day: it.d || null, week: it.w || null, hours: it.h || 8, name: it.name, source: it.src || null, needs_check: !!it.check }); });
+  });
+  Object.keys(USERS).forEach(function (e) { var u = USERS[e]; if (u.role) tables.app_users.push({ user_id: u.id, email: e, name: u.name, role: u.role }); });
+
+  var session = null, authSubs = [], handlers = [], statusCb = null;
+  try { var kept = sessionStorage.getItem('mock-session'); if (kept) session = JSON.parse(kept); } catch (e) {}
+  function role() { if (!session) return null; var u = tables.app_users.filter(function (r) { return r.user_id === session.user.id; })[0]; return u ? u.role : null; }
+  function copy(x) { return JSON.parse(JSON.stringify(x)); }
+  function emit(t, ev, n, o) { setTimeout(function () { handlers.forEach(function (h) { if (h.table === t) h.fn({ eventType: ev, new: n ? copy(n) : {}, old: o ? copy(o) : {} }); }); }, 5); }
+  window.__calls = []; window.__tables = tables; window.__emit = emit;
+  window.__link = function (st) { if (statusCb) statusCb(st); };
+
+  function run(s) {
+    var r = role(), rows = tables[s.t], denied = { data: null, error: { code: '42501', message: 'new row violates row-level security policy' } };
+    window.__calls.push({ t: s.t, op: s.op, rows: s.rows ? copy(s.rows) : null });
+    if (!session) return denied;
+    if (s.op === 'select') {
+      var out = !r ? [] : rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
+      if (s.t === 'app_users' && r !== 'admin') out = out.filter(function (x) { return x.user_id === session.user.id; });
+      out = copy(out);
+      if (s.rng) out = out.slice(s.rng[0], s.rng[1] + 1);
+      return { data: s.single ? (out[0] || null) : out, error: null };
+    }
+    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0;
+    if (s.op === 'upsert' || s.op === 'insert') {
+      if (!may) return denied;
+      var done = s.rows.map(function (row) {
+        if (s.t === 'holidays') { var n = Object.assign({ id: holId++ }, row); rows.push(n); emit(s.t, 'INSERT', n); return n; }
+        var i = rows.findIndex(function (x) { return x.id === row.id; });
+        var stamped = Object.assign({}, i >= 0 ? rows[i] : {}, row, { updated_by: session.user.id, updated_at: new Date().toISOString() });
+        if (i >= 0) { rows[i] = stamped; emit(s.t, 'UPDATE', stamped); } else { rows.push(stamped); emit(s.t, 'INSERT', stamped); }
+        return stamped;
+      });
+      return { data: copy(done), error: null };
+    }
+    if (s.op === 'delete') {
+      if (!may) return { data: [], error: null };
+      var gone = rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
+      gone.forEach(function (x) { rows.splice(rows.indexOf(x), 1); emit(s.t, 'DELETE', null, { id: x.id }); });
+      return { data: copy(gone), error: null };
+    }
+  }
+  function from(t) {
+    var s = { t: t, op: 'select', filters: [], rows: null, single: false, rng: null };
+    var b = {
+      select: function () { return b; },
+      upsert: function (r) { s.op = 'upsert'; s.rows = [].concat(r); return b; },
+      insert: function (r) { s.op = 'insert'; s.rows = [].concat(r); return b; },
+      delete: function () { s.op = 'delete'; return b; },
+      eq: function (c, v) { s.filters.push(function (x) { return String(x[c]) === String(v); }); return b; },
+      gte: function (c, v) { s.filters.push(function (x) { return x[c] >= v; }); return b; },
+      in: function (c, vs) { s.filters.push(function (x) { return vs.indexOf(x[c]) >= 0; }); return b; },
+      order: function () { return b; },
+      range: function (a, z) { s.rng = [a, z]; return b; },
+      maybeSingle: function () { s.single = true; return b; },
+      then: function (res, rej) { return new Promise(function (y) { setTimeout(function () { y(run(s)); }, 5); }).then(res, rej); }
+    };
+    return b;
+  }
+  var auth = {
+    getSession: function () { return Promise.resolve({ data: { session: session }, error: null }); },
+    signInWithPassword: function (c) {
+      var u = USERS[c.email];
+      if (!u || c.password !== 'correct horse') return Promise.resolve({ data: { session: null }, error: { message: 'Invalid login credentials' } });
+      session = { user: { id: u.id, email: c.email } };
+      try { sessionStorage.setItem('mock-session', JSON.stringify(session)); } catch (e) {}
+      return Promise.resolve({ data: { session: session }, error: null });
+    },
+    updateUser: function (c) { window.__calls.push({ t: 'auth', op: 'updateUser', rows: [{ length: (c.password || '').length }] }); return Promise.resolve({ data: {}, error: null }); },
+    signOut: function () { session = null; try { sessionStorage.removeItem('mock-session'); } catch (e) {} authSubs.forEach(function (f) { f('SIGNED_OUT', null); }); return Promise.resolve({ error: null }); },
+    onAuthStateChange: function (f) { authSubs.push(f); return { data: { subscription: { unsubscribe: function () {} } } }; }
+  };
+  function channel() {
+    var ch = {
+      on: function (kind, filter, fn) { handlers.push({ table: filter.table, fn: fn }); return ch; },
+      subscribe: function (cb) { statusCb = cb; setTimeout(function () { cb('SUBSCRIBED'); }, 10); return ch; }
+    };
+    return ch;
+  }
+  return { createClient: function (url, key) { window.__client = { url: url, key: key }; return { auth: auth, from: from, channel: channel }; } };
+})();

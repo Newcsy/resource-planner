@@ -1,0 +1,252 @@
+"""Browser test of the planner page against a stand-in for Supabase (tests/mock_supabase.js) and made-up data.
+
+Usage: python3 tests/test_page.py        (needs Playwright for Python and Chrome)
+Prints one line per check and exits 1 if any check fails.
+"""
+import functools
+import http.server
+import json
+import os
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SEED = json.load(open(os.path.join(ROOT, 'tests', 'sample_data.json')))
+MOCK = open(os.path.join(ROOT, 'tests', 'mock_supabase.js')).read().replace('__SEED__', json.dumps(SEED))
+CONFIG = "window.PLANNER_CONFIG={url:'https://example.test',key:'pk_test'};"
+SHOTS = os.environ.get('PLANNER_SHOTS', '')
+checks = []
+
+
+def check(name, got, want=True):
+    ok = got == want
+    checks.append(ok)
+    print(('PASS  ' if ok else 'FAIL  ') + name + ('' if ok else '   got %r, wanted %r' % (got, want)))
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def main():
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+    with sync_playwright() as p:
+        chrome = '/usr/bin/google-chrome'
+        b = p.chromium.launch(executable_path=chrome if os.path.exists(chrome) else None, args=['--no-sandbox'])
+        pg = b.new_page(viewport={'width': 1500, 'height': 900})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
+        pg.route('**/vendor/supabase-*.js', lambda r: r.fulfill(body=MOCK, content_type='application/javascript'))
+        pg.route('**/config.js', lambda r: r.fulfill(body=CONFIG, content_type='application/javascript'))
+        pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
+        pg.clock.install(time='2026-11-27T06:00:00Z')
+
+        def status():
+            return pg.inner_text('#status')
+
+        def last(table):
+            return pg.evaluate("t => window.__calls.filter(c => c.t === t).slice(-1)[0]", table)
+
+        def sign_in(email, pw='correct horse'):
+            pg.wait_for_selector('#gate:not([hidden])')
+            pg.fill('#giE', email)
+            pg.fill('#giP', pw)
+            pg.click('#giB')
+
+        def sign_out():
+            pg.click('#oAcct')
+            pg.click('#acOut')
+            pg.wait_for_selector('#gate:not([hidden])')
+
+        def track(name):
+            return pg.locator('.row.person', has_text=name).locator('.tr')
+
+        def col_x(n):
+            # Screen x of week column n (0 = first week on the grid), allowing for how far the grid is scrolled.
+            return pg.locator('#sc').bounding_box()['x'] + 250 + 80 * n + 20 - pg.evaluate("document.getElementById('sc').scrollLeft")
+
+        def drag_new(name, c0, c1):
+            row = track(name)
+            row.scroll_into_view_if_needed()
+            y = row.bounding_box()['y'] + 18
+            pg.mouse.move(col_x(c0), y)
+            pg.mouse.down()
+            pg.mouse.move(col_x(c0) + 40, y, steps=3)
+            pg.mouse.move(col_x(c1), y, steps=6)
+            pg.mouse.up()
+
+        # --- signed out
+        pg.goto(url)
+        pg.wait_for_selector('#gate:not([hidden])')
+        check('signed out: sign-in form shows', status(), 'Not signed in')
+        check('signed out: no schedule is requested', pg.evaluate('window.__calls.length'), 0)
+        pg.click('#giB')
+        check('empty form is caught', pg.inner_text('#giErr'), 'Enter your email and password.')
+        sign_in('lead@example.test', 'wrong')
+        pg.wait_for_function("document.getElementById('giErr').textContent.length > 0")
+        check('wrong password is refused', pg.inner_text('#giErr'), "That email and password don't match.")
+        if SHOTS:
+            pg.screenshot(path=os.path.join(SHOTS, 'gate.png'))
+
+        # --- lead
+        sign_in('lead@example.test')
+        pg.wait_for_selector('.row.person .b')
+        pg.wait_for_function("document.getElementById('status').textContent === 'Live'")
+        check('lead: status', status(), 'Live')
+        check('lead: people shown', pg.locator('.row.person').count(), 7)
+        check('lead: bookings shown', pg.locator('.b').count(), 8)
+        check('lead: name on the account button', pg.inner_text('#oAcct'), 'Lee Lead')
+        check('lead: pencilled booking is dashed', pg.locator('.b.pen').count(), 1)
+        check('lead: leave is hatched', pg.locator('.b.leave').count(), 1)
+        util = pg.locator('.row.gh').first.locator('.u').all_inner_texts()
+        check('utilisation row has a figure for every week', len(util) > 50 and all(x.endswith('%') for x in util), True)
+
+        drag_new('Mei Tanaka', 4, 7)
+        pg.wait_for_selector('#pop:not([hidden])')
+        check('drag opens the booking form', pg.inner_text('#popT'), 'Book Mei Tanaka')
+        check('form has the dragged weeks', [pg.input_value('#bkS'), pg.input_value('#bkE')], ['2026-11-30', '2026-12-21'])
+        pg.select_option('#bkJ', label='26-0001 North Plant Upgrade')
+        pg.click('#pop button.primary')
+        pg.wait_for_function("document.querySelectorAll('.b').length === 9")
+        c = last('bookings')
+        row = c['rows'][0]
+        new_id = row.pop('id')
+        check('booking saved with database column names', [c['op'], row],
+              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_week': '2026-11-30', 'end_week': '2026-12-21', 'hours': 40, 'pencilled': False}])
+        check('toast confirms', 'Booked' in pg.inner_text('#toast'), True)
+
+        bar = pg.locator('.b[data-id="%s"]' % new_id)
+        bb = bar.bounding_box()
+        pg.mouse.move(bb['x'] + bb['width'] - 3, bb['y'] + 13)
+        pg.mouse.down()
+        pg.mouse.move(bb['x'] + bb['width'] + 80, bb['y'] + 13, steps=4)
+        pg.mouse.move(bb['x'] + bb['width'] + 160, bb['y'] + 13, steps=4)
+        pg.mouse.up()
+        pg.wait_for_timeout(150)
+        check('stretching the end saves the new last week', last('bookings')['rows'][0]['end_week'], '2027-01-04')
+
+        bb = pg.locator('.b[data-id="%s"]' % new_id).bounding_box()
+        target = track('Lena Cruz').bounding_box()
+        pg.mouse.move(bb['x'] + 60, bb['y'] + 13)
+        pg.mouse.down()
+        pg.mouse.move(bb['x'] + 60, bb['y'] + 40, steps=3)
+        pg.mouse.move(bb['x'] + 60 + 80, target['y'] + 18, steps=8)
+        pg.mouse.up()
+        pg.wait_for_timeout(150)
+        moved = last('bookings')['rows'][0]
+        check('dragging to another row reassigns and shifts it', [moved['person_id'], moved['start_week'], moved['end_week']], ['s06', '2026-12-07', '2027-01-11'])
+
+        pg.evaluate("window.__emit('bookings','INSERT',{id:'r1',person_id:'s04',project_id:'j02',start_week:'2026-11-23',end_week:'2026-11-30',hours:16,pencilled:true})")
+        pg.wait_for_selector('.b[data-id="r1"]')
+        check("someone else's booking appears without a reload", pg.locator('.b[data-id="r1"]').get_attribute('class'), 'b pen')
+        pg.evaluate("window.__emit('bookings','DELETE',null,{id:'r1'})")
+        pg.wait_for_selector('.b[data-id="r1"]', state='detached')
+
+        pg.locator('.b[data-id="%s"]' % new_id).click()
+        pg.wait_for_selector('#pop:not([hidden])')
+        pg.click('#pop button.danger')
+        pg.wait_for_function("document.querySelectorAll('.b').length === 8")
+        check('remove deletes the booking', last('bookings')['op'], 'delete')
+        pg.click('#toast button')
+        pg.wait_for_function("document.querySelectorAll('.b').length === 9")
+        check('undo puts it back', last('bookings')['op'], 'upsert')
+
+        pg.click('#oPeople')
+        check('lead: cannot add people', [pg.locator('#dr button', has_text='New person').count(), pg.locator('#dr .hint').inner_text()],
+              [0, 'Only an admin can add or change people.'])
+        pg.click('#oHol')
+        check('lead: cannot add holidays', [pg.locator('#hoD').count(), pg.locator('#dr button[aria-label^="Remove"]').count()], [0, 0])
+        pg.click('#oProj')
+        check('lead: can add projects', pg.locator('#dr button', has_text='New project').count(), 1)
+        pg.keyboard.press('Escape')
+
+        pg.evaluate("window.__link('CHANNEL_ERROR')")
+        check('dropped connection shows', [status(), pg.locator('#note').is_visible()], ['Reconnecting', True])
+        pg.evaluate("window.__link('SUBSCRIBED')")
+        pg.wait_for_function("document.getElementById('status').textContent === 'Live'")
+        check('reconnect clears the notice', pg.locator('#note').is_visible(), False)
+        if SHOTS:
+            pg.screenshot(path=os.path.join(SHOTS, 'schedule.png'))
+
+        pg.reload()
+        pg.wait_for_selector('.row.person .b')
+        check('a reload keeps the sign-in', pg.locator('#gate').is_visible(), False)
+
+        pg.click('#oAcct')
+        pg.fill('#acP1', 'short')
+        pg.fill('#acP2', 'short')
+        pg.click('#dr button.primary')
+        check('short password is caught', pg.locator('#dr .err').inner_text(), 'Use at least 10 characters.')
+        pg.fill('#acP1', 'a longer password')
+        pg.fill('#acP2', 'a different one')
+        pg.click('#dr button.primary')
+        check('mismatched passwords are caught', pg.locator('#dr .err').inner_text(), "The two passwords don't match.")
+        pg.fill('#acP2', 'a longer password')
+        pg.click('#dr button.primary')
+        pg.wait_for_function("document.getElementById('toast').textContent.indexOf('Password changed') >= 0")
+        check('password change is sent', last('auth')['op'], 'updateUser')
+        pg.keyboard.press('Escape')
+        sign_out()
+        check('sign out returns to the form', status(), 'Not signed in')
+
+        # --- viewer
+        sign_in('viewer@example.test')
+        pg.wait_for_selector('.row.person .b')
+        pg.wait_for_function("document.getElementById('status').textContent === 'View only'")
+        n = pg.evaluate('window.__calls.length')
+        drag_new('Mei Tanaka', 4, 6)
+        pg.wait_for_timeout(200)
+        check('viewer: dragging does nothing', [pg.locator('#pop').is_visible(), pg.evaluate('window.__calls.length') - n], [False, 0])
+        pg.click('#oProj')
+        check('viewer: cannot add projects', pg.locator('#dr button', has_text='New project').count(), 0)
+        pg.keyboard.press('Escape')
+        sign_out()
+
+        # --- admin
+        sign_in('admin@example.test')
+        pg.wait_for_selector('.row.person .b')
+        pg.click('#oPeople')
+        pg.locator('#dr button', has_text='New person').click()
+        pg.fill('#ppN', 'New Starter')
+        pg.fill('#ppR', 'Graduate Engineer')
+        pg.select_option('#ppG', 'Eng - Struct/Civil')
+        pg.locator('#dr button.primary').click()
+        pg.wait_for_function("document.querySelectorAll('.row.person').length === 8")
+        person = last('people')['rows'][0]
+        check('admin: adds a person', [person['name'], person['role'], person['office'], person['grp'], person['fte'], person['archived']],
+              ['New Starter', 'Graduate Engineer', 'Perth', 'Eng - Struct/Civil', 1, False])
+        pg.click('#oHol')
+        pg.select_option('#hoO', 'Perth')
+        pg.fill('#hoD', '2027-06-08')
+        pg.fill('#hoN', 'Test Day')
+        pg.locator('#dr button.primary').click()
+        pg.wait_for_function("window.__tables.holidays.length === 7")
+        hol = last('holidays')
+        check('admin: adds a holiday as one row', [hol['op'], hol['rows']],
+              ['insert', [{'office': 'Perth', 'day': '2027-06-08', 'week': None, 'hours': 8, 'name': 'Test Day', 'source': 'Added here', 'needs_check': False}]])
+        pg.locator('#dr button[aria-label="Remove Test Day"]').click()
+        pg.wait_for_function("window.__tables.holidays.length === 6")
+        check('admin: removes only that holiday', [last('holidays')['op'], pg.evaluate("window.__tables.holidays.map(h => h.name).indexOf('Test Day')")], ['delete', -1])
+        pg.keyboard.press('Escape')
+        sign_out()
+
+        # --- signed in but not on the list
+        sign_in('stranger@example.test')
+        pg.wait_for_function("document.getElementById('status').textContent === 'No access'")
+        check('not on the list: told so, and sees nothing', ["not on the planner" in pg.inner_text('#note'), pg.locator('.row.person').count()], [True, 0])
+
+        check('no page errors', errs, [])
+        b.close()
+    srv.shutdown()
+    print('%d passed, %d failed' % (sum(checks), len(checks) - sum(checks)))
+    sys.exit(0 if all(checks) else 1)
+
+
+if __name__ == '__main__':
+    main()

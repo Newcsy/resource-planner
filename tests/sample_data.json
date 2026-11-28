@@ -1,0 +1,30 @@
+[
+ ["people/s01", {"name": "Alex Reed", "role": "Design Lead", "office": "Perth", "group": "Leads & General Eng", "fte": 1, "order": 0}],
+ ["people/s02", {"name": "Priya Nair", "role": "Senior Piping Designer", "office": "Perth", "group": "Drafting - Piping/Mech/Process", "fte": 1, "order": 1}],
+ ["people/s03", {"name": "Tom Okafor", "role": "Structural Engineer", "office": "Perth", "group": "Eng - Struct/Civil", "fte": 1, "order": 2}],
+ ["people/s04", {"name": "Mei Tanaka", "role": "Junior Designer", "office": "Perth", "group": "Drafting - Struct/Civil", "fte": 1, "order": 3}],
+ ["people/s05", {"name": "Ravi Kumar", "role": "Piping Designer", "office": "Chennai", "group": "Offshore - Chennai", "fte": 1, "order": 4}],
+ ["people/s06", {"name": "Lena Cruz", "role": "Senior Structural Engineer", "office": "Manila", "group": "Eng - Struct/Civil", "fte": 1, "order": 5}],
+ ["people/s07", {"name": "Sam Hill", "role": "CAD Administrator", "office": "Chennai", "group": "Overhead (not counted)", "fte": 1, "order": 6}],
+ ["projects/j01", {"name": "26-0001 North Plant Upgrade", "client": "Acme Minerals", "color": 0, "kind": "job", "status": "confirmed"}],
+ ["projects/j02", {"name": "26-0002 Camp Study", "client": "Example Co", "color": 1, "kind": "job", "status": "confirmed"}],
+ ["projects/j03", {"name": "Admin activities", "client": "", "color": 9, "kind": "admin", "status": "confirmed"}],
+ ["projects/j04", {"name": "Leave", "client": "", "color": 10, "kind": "leave", "status": "confirmed"}],
+ ["bookings/b001", {"p": "s01", "j": "j01", "s": "2026-11-23", "e": "2027-01-11", "h": 40, "t": "c"}],
+ ["bookings/b002", {"p": "s02", "j": "j01", "s": "2026-11-23", "e": "2026-12-14", "h": 40, "t": "c"}],
+ ["bookings/b003", {"p": "s02", "j": "j04", "s": "2026-12-21", "e": "2026-12-28", "h": 40, "t": "c"}],
+ ["bookings/b004", {"p": "s03", "j": "j02", "s": "2026-11-30", "e": "2027-02-01", "h": 20, "t": "c"}],
+ ["bookings/b005", {"p": "s03", "j": "j03", "s": "2026-11-30", "e": "2027-02-01", "h": 20, "t": "c"}],
+ ["bookings/b006", {"p": "s05", "j": "j01", "s": "2026-11-23", "e": "2027-03-01", "h": 40, "t": "c"}],
+ ["bookings/b007", {"p": "s06", "j": "j02", "s": "2026-12-07", "e": "2027-01-25", "h": 32, "t": "p"}],
+ ["bookings/b008", {"p": "s07", "j": "j03", "s": "2026-11-23", "e": "2027-03-29", "h": 40, "t": "c"}],
+ ["meta/holidays", {"items": [
+   {"office": "Manila", "d": "2026-11-30", "name": "Bonifacio Day", "src": "Sample"},
+   {"office": "Perth", "d": "2026-12-25", "name": "Christmas Day", "src": "Sample"},
+   {"office": "Perth", "d": "2026-12-28", "name": "Boxing Day", "src": "Sample"},
+   {"office": "Perth", "d": "2027-01-01", "name": "New Year's Day", "src": "Sample"},
+   {"office": "Chennai", "w": "2027-01-11", "h": 8, "name": "Public holiday", "src": "Sample"},
+   {"office": "Perth", "d": "2027-06-07", "name": "Western Australia Day", "src": "Sample", "check": true}
+ ]}],
+ ["meta/settings", {"hoursPerWeek": 40}]
+]

@@ -157,6 +157,34 @@ def main():
         pg.wait_for_function("document.querySelectorAll('.b').length === 9")
         check('undo puts it back', last('bookings')['op'], 'upsert')
 
+        # regression: with a search filter on, a drag books the person on the visible row
+        pg.fill('#fText', 'Mei')
+        row = track('Mei Tanaka'); bb = row.bounding_box()
+        check('filter: only the matching row shows', pg.locator('.row.person').count(), 1)
+        y = bb['y'] + 18
+        pg.mouse.move(col_x(8), y); pg.mouse.down(); pg.mouse.move(col_x(8) + 40, y, steps=3); pg.mouse.move(col_x(9), y, steps=3); pg.mouse.up()
+        pg.wait_for_selector('#pop:not([hidden])')
+        check('filter: form is for the filtered person', pg.inner_text('#popT'), 'Book Mei Tanaka')
+        check('form: no stray text', 'null' in pg.inner_text('#pop'), False)
+        pg.keyboard.press('Escape'); pg.fill('#fText', '')
+        # the form stays on screen when opened at the right-hand edge
+        pg.evaluate("document.getElementById('sc').scrollLeft = 0")
+        row = track('Mei Tanaka'); row.scroll_into_view_if_needed(); bb = row.bounding_box(); y = bb['y'] + 18
+        xr = pg.viewport_size['width'] - 30
+        pg.mouse.move(xr - 80, y); pg.mouse.down(); pg.mouse.move(xr - 40, y, steps=3); pg.mouse.move(xr, y, steps=3); pg.mouse.up()
+        pg.wait_for_selector('#pop:not([hidden])')
+        r = pg.evaluate("(() => { const b = document.getElementById('pop').getBoundingClientRect(); return [b.left >= 0, b.right <= innerWidth, b.top >= 0, b.bottom <= innerHeight]; })()")
+        check('form: fully inside the window at the right edge', r, [True, True, True, True])
+        pg.keyboard.press('Escape')
+        # over-booking warning in the form (Alex has 40 h on the first weeks)
+        row = track('Alex Reed'); bb = row.bounding_box(); y = bb['y'] + 18
+        pg.evaluate("document.getElementById('sc').scrollLeft = 0")
+        bar = pg.locator('.b[data-id="b001"]').bounding_box()
+        pg.mouse.click(bar['x'] + 30, bar['y'] + 10)
+        pg.wait_for_selector('#pop:not([hidden])')
+        check('form: no warning on a normal booking', pg.inner_text('#bkWarn'), '')
+        pg.keyboard.press('Escape')
+
         pg.click('#oLeave')
         pg.select_option('#lvP', label='Priya Nair · Perth')
         pg.fill('#lvS', '2026-12-21')
@@ -228,6 +256,9 @@ def main():
         check('report: no Hire once the job is off', 'Hire' in pg.locator('#rep .flag').all_inner_texts(), False)
         if SHOTS:
             pg.screenshot(path=os.path.join(SHOTS, 'report.png'), full_page=False)
+        with pg.expect_download() as dl:
+            pg.locator('#rep button', has_text='Download for Excel').click()
+        check('report: downloads an .xlsx', dl.value.suggested_filename.endswith('.xlsx'), True)
         pg.click('#oRep')
         check('report: closes', pg.locator('#rep').is_visible(), False)
         pg.keyboard.press('Escape')

@@ -9,7 +9,7 @@
 <style>
 /* Layout: toolbar on top; one scroller holding a sticky people column and a week grid; a drawer on the right for lists. */
 :root{
-  --bg:#f3f5f8; --panel:#ffffff; --ink:#17212c; --muted:#5b6978; --line:#d9e0e7; --line-soft:#eaeff3;
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#111a24; --muted:#4f5d6b; --line:#d3dae1; --line-soft:#e9edf1;
   --accent:#0a6b87; --accent-ink:#ffffff; --accent-soft:#e2f1f5;
   --good:#1c7a4a; --good-bg:#e1f3e8; --warn:#8f5d00; --warn-bg:#fff1cf; --crit:#b3261e; --crit-bg:#fde5e3;
   --hatch:rgba(23,33,44,.16); --shadow:0 6px 24px rgba(23,33,44,.16);
@@ -17,15 +17,6 @@
   --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
   --c0:#2f6fed; --c1:#e8a300; --c2:#2e9e5b; --c3:#7a5af5; --c4:#0f9aa8; --c5:#e8623d; --c6:#c2409a; --c7:#7d8a1c; --c8:#4b6584; --c9:#8a97a5;
   --t0:#fff; --t1:#2b1d00; --t2:#fff; --t3:#fff; --t4:#fff; --t5:#fff; --t6:#fff; --t7:#fff; --t8:#fff; --t9:#fff;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#11161c; --panel:#1a2129; --ink:#e8edf2; --muted:#9aa8b6; --line:#2e3944; --line-soft:#232c35;
-    --accent:#4fb6d1; --accent-ink:#06222b; --accent-soft:#143540;
-    --good:#6fd19b; --good-bg:#153526; --warn:#f0c15a; --warn-bg:#3a2e10; --crit:#ff8f86; --crit-bg:#431a17;
-    --hatch:rgba(232,237,242,.2); --shadow:0 6px 24px rgba(0,0,0,.5);
-  }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -36,7 +27,7 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.4 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+body{background:var(--panel);color:var(--ink);font:14.5px/1.45 var(--ui);display:flex;flex-direction:column;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
 button:hover{border-color:var(--muted)}
@@ -66,13 +57,13 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .wk.now{color:var(--accent);font-weight:600}
 .row{display:flex;border-bottom:1px solid var(--line-soft)}
 .who{position:sticky;left:0;z-index:4;background:var(--panel);border-right:1px solid var(--line);padding:6px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.who b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .free{color:var(--accent)}
 .tr{position:relative;touch-action:pan-y;background-image:linear-gradient(to right,var(--line-soft) 1px,transparent 1px)}
 .row.person .tr{cursor:crosshair}
 .ro .row.person .tr{cursor:default}
-.row.gh{background:var(--bg)} .row.gh .who{background:var(--bg);font:600 13px/1.2 var(--cond)} .row.gh .who small{font:400 11.5px/1.3 var(--ui)}
+.row.gh{background:#f1f4f7} .row.gh .who{background:#f1f4f7;font:600 13px/1.2 var(--cond)} .row.gh .who small{font:400 11.5px/1.3 var(--ui)}
 .u{position:absolute;top:6px;height:20px;font-size:11.5px;text-align:center;line-height:20px;border-radius:4px;font-variant-numeric:tabular-nums}
 .u.good{background:var(--good-bg);color:var(--good)} .u.warn{background:var(--warn-bg);color:var(--warn)} .u.crit{background:var(--crit-bg);color:var(--crit);font-weight:600}
 .over{position:absolute;top:0;bottom:0;background:var(--crit-bg);pointer-events:none}
@@ -355,7 +346,11 @@ function drawAccount(body){var roles={admin:'Admin',lead:'Lead',viewer:'View onl
  body.append(h('div',{class:'card'},h('h2',{text:'Change password'}),h('label',null,'New password',p1),h('label',null,'New password again',p2),err,h('div',{class:'acts'},h('button',{class:'primary',type:'button',text:'Save password',onclick:function(){
   if(p1.value.length<10){err.textContent='Use at least 10 characters.';return}if(p1.value!==p2.value){err.textContent="The two passwords don't match.";return}err.textContent='';
   SB.auth.updateUser({password:p1.value}).then(function(r){if(r.error){err.textContent=/weak|short|least|different/i.test(r.error.message||'')?'Choose a longer or different password.':"That didn't save. Try again.";return}p1.value='';p2.value='';say('Password changed')},function(){err.textContent="That didn't save. Try again."})}}))));
+ var dk=h('input',{type:'checkbox',id:'acDark'});dk.checked=document.documentElement.getAttribute('data-theme')==='dark';
+ dk.onchange=function(){setTheme(dk.checked?'dark':'light')};
+ body.append(h('label',{style:'flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px'},dk,'Dark background'));
  body.append(h('button',{type:'button',id:'acOut',text:'Sign out',onclick:function(){SB.auth.signOut()}}))}
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('planner-theme',t)}catch(e){}}
 function drawProjects(body,opt){var counts=new Map();bookings.forEach(function(b){counts.set(b.j,(counts.get(b.j)||0)+1)});
  if(opt.edit){var isNew=opt.edit==='__new',p=isNew?{name:'',client:'',kind:'job',status:'confirmed',color:nextColor()}:Object.assign({},projects.get(opt.edit));
   var nm=h('input',{id:'pjN',value:p.name||'',placeholder:'26-1234 Job name'}),cl=h('input',{id:'pjC',value:p.client||'',placeholder:'Client'}),
@@ -588,7 +583,7 @@ function start(s){uid=s.user.id;gate.hidden=true;setStatus();
   me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');acctB.textContent=me.name;acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
-function boot(){render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;
+function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;
  if(!cfg||!cfg.url||!cfg.key||!window.supabase){failed=true;note.textContent='The planner is not connected to its database yet.';note.hidden=false;setStatus();return}
  SB=window.supabase.createClient(cfg.url,cfg.key);
  SB.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')setTimeout(function(){location.reload()},0)});

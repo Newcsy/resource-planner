@@ -195,6 +195,32 @@ def main():
         sign_out()
         check('sign out returns to the form', status(), 'Not signed in')
 
+        sign_in('lead@example.test')
+        pg.wait_for_selector('.row.person .b')
+
+        # --- report
+        pg.click('#oRep')
+        pg.wait_for_selector('#rep:not([hidden]) .rp-s')
+        text = pg.inner_text('#rep')
+        check('report: has every section', all(x in text for x in ['Hiring requirements', 'Risks', 'Utilisation by month', 'Spare people by month', 'Utilisation by week', 'Pipeline jobs']), True)
+        flags = pg.locator('#rep .flag').all_inner_texts()
+        check('report: drafting shortfall flagged as Hire', 'Hire' in flags, True)
+        check('report: electrical with nobody in it flagged as Subcontract', 'Subcontract' in flags, True)
+        check('report: pipeline job listed', '26-9999 Big Pipeline Job' in text, True)
+        check('report: Chennai kept out of the design total', 'Design total, without Chennai' in text, True)
+        pg.locator('#rep button', has_text='Full hours').click()
+        check('report: mode switch', pg.locator('#rep button[aria-pressed="true"]').inner_text(), 'Full hours')
+        pg.locator('#rep input[type=checkbox]').first.uncheck()
+        pg.wait_for_function("window.__tables.projects.filter(p => p.id === 'pl-1')[0].include === false")
+        check('report: switching a job off saves it', last('projects')['op'], 'update')
+        check('report: no Hire once the job is off', 'Hire' in pg.locator('#rep .flag').all_inner_texts(), False)
+        if SHOTS:
+            pg.screenshot(path=os.path.join(SHOTS, 'report.png'), full_page=False)
+        pg.click('#oRep')
+        check('report: closes', pg.locator('#rep').is_visible(), False)
+        pg.keyboard.press('Escape')
+        sign_out()
+
         # --- viewer
         sign_in('viewer@example.test')
         pg.wait_for_selector('.row.person .b')

@@ -9,8 +9,8 @@ window.supabase = (function () {
     'viewer@example.test': { id: 'u-viewer', role: 'viewer', name: 'Vic Viewer' },
     'stranger@example.test': { id: 'u-stranger', role: null, name: '' }
   };
-  var WRITE = { bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'] };
-  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [] }, holId = 1;
+  var WRITE = { bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
+  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [] }, holId = 1;
   SEED.forEach(function (pair) {
     var p = pair[0].split('/'), d = pair[1];
     if (p[0] === 'people') tables.people.push({ id: p[1], name: d.name, role: d.role, office: d.office, grp: d.group, fte: d.fte, sort: d.order, archived: !!d.archived });
@@ -18,6 +18,11 @@ window.supabase = (function () {
     else if (p[0] === 'bookings') tables.bookings.push({ id: p[1], person_id: d.p, project_id: d.j, start_week: d.s, end_week: d.e, hours: d.h, pencilled: d.t === 'p' });
     else if (pair[0] === 'meta/holidays') d.items.forEach(function (it) { tables.holidays.push({ id: holId++, office: it.office, day: it.d || null, week: it.w || null, hours: it.h || 8, name: it.name, source: it.src || null, needs_check: !!it.check }); });
   });
+  // A made-up pipeline job that needs more drafting than the sample team has, so the report has something to flag.
+  tables.projects.push({ id: 'pl-1', job_no: '26-9999', name: '26-9999 Big Pipeline Job', client: 'Sample Client', kind: 'job', status: 'pipeline', color: 5, archived: false, value_aud: 2000000, win_prob: 0.8, start_date: '2026-12-07', duration_weeks: 20, hours_basis: 'priced', include: true });
+  [['Drafting - Struct/Civil', 4000], ['Eng - Struct/Civil', 600], ['Offshore - Chennai', 900], ['Electrical & Controls', 200]].forEach(function (x) { tables.project_demand.push({ project_id: 'pl-1', grp: x[0], hours: x[1] }); });
+  tables.settings.push({ key: 'hiring', value: { short_fte: 1, min_weeks: 8, firm_win: 0.6, lead_weeks: 10, cover_fte: 0.5, spare_util: 0.7, spare_weeks: 6, near_weeks: 8, spare_horizon: 16 } });
+  tables.settings.push({ key: 'bands', value: { 'default': [0.85, 1.05], 'Offshore - Chennai': [0.5, 0.75], 'Chennai': [0.5, 0.75] } });
   Object.keys(USERS).forEach(function (e) { var u = USERS[e]; if (u.role) tables.app_users.push({ user_id: u.id, email: e, name: u.name, role: u.role }); });
 
   var session = null, authSubs = [], handlers = [], statusCb = null;
@@ -51,6 +56,12 @@ window.supabase = (function () {
       });
       return { data: copy(done), error: null };
     }
+    if (s.op === 'update') {
+      if (!may) return { data: [], error: null };
+      var hit = rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
+      hit.forEach(function (x) { Object.assign(x, s.rows[0]); emit(s.t, 'UPDATE', x); });
+      return { data: copy(hit), error: null };
+    }
     if (s.op === 'delete') {
       if (!may) return { data: [], error: null };
       var gone = rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
@@ -63,6 +74,7 @@ window.supabase = (function () {
     var b = {
       select: function () { return b; },
       upsert: function (r) { s.op = 'upsert'; s.rows = [].concat(r); return b; },
+      update: function (r) { s.op = 'update'; s.rows = [r]; return b; },
       insert: function (r) { s.op = 'insert'; s.rows = [].concat(r); return b; },
       delete: function () { s.op = 'delete'; return b; },
       eq: function (c, v) { s.filters.push(function (x) { return String(x[c]) === String(v); }); return b; },

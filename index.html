@@ -478,7 +478,7 @@ function risks(R){var out=[],now=R.now,i,over=[],ending=[],free=[];
 function months(R){var mm=[],seen={};R.ws.forEach(function(w,i){var k=w.slice(0,7);if(!seen[k]){seen[k]={k:k,ix:[]};mm.push(seen[k])}seen[k].ix.push(i)});return mm.filter(function(m){return m.k>THIS.slice(0,7)&&m.ix.length>=2}).slice(0,12)}
 function mLabel(k){return MON[+k.slice(5,7)-1]+' '+k.slice(2,4)}
 function pct(v){return isFinite(v)?Math.round(v*100)+'%':'–'}
-function fte(v){return (v<0?'−':'')+Math.abs(v).toFixed(1)}
+function fte(v){var t=Math.abs(v).toFixed(1);return (v<0&&t!=='0.0'?'−':'')+t}
 function cell(t,c){return h('td',{class:c||null,text:t})}
 function utilTable(R,mode,cols,label){var tb=h('tbody'),design={d:new Float64Array(cols.length),a:new Float64Array(cols.length)};
  var rows=R.G.map(function(g){var m=R.M[g],tr=h('tr',null,h('td',{text:g}));cols.forEach(function(c,ci){var d=0,a=0;c.ix.forEach(function(i){d+=R.dem(g,i,mode);a+=m.avail[i]});if(g!==CH){design.d[ci]+=d;design.a[ci]+=a}

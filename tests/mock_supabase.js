@@ -96,6 +96,12 @@ window.supabase = (function () {
       try { sessionStorage.setItem('mock-session', JSON.stringify(session)); } catch (e) {}
       return Promise.resolve({ data: { session: session }, error: null });
     },
+    signUp: function (c) {
+      var u = USERS[c.email];
+      if (!u || c.email === 'stranger@example.test') return Promise.resolve({ data: { user: null, session: null }, error: { message: 'Database error saving new user' } });
+      session = { user: { id: u.id, email: c.email } };
+      return Promise.resolve({ data: { user: session.user, session: session }, error: null });
+    },
     updateUser: function (c) { window.__calls.push({ t: 'auth', op: 'updateUser', rows: [{ length: (c.password || '').length }] }); return Promise.resolve({ data: {}, error: null }); },
     signOut: function () { session = null; try { sessionStorage.removeItem('mock-session'); } catch (e) {} authSubs.forEach(function (f) { f('SIGNED_OUT', null); }); return Promise.resolve({ error: null }); },
     onAuthStateChange: function (f) { authSubs.push(f); return { data: { subscription: { unsubscribe: function () {} } } }; }

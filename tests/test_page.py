@@ -157,6 +157,15 @@ def main():
         pg.wait_for_function("document.querySelectorAll('.b').length === 9")
         check('undo puts it back', last('bookings')['op'], 'upsert')
 
+        # bars break on public holidays and leave (Alex: 40 h across Christmas; Perth holidays 25 Dec, 28 Dec, 1 Jan)
+        gaps = pg.locator('.b[data-id="b001"] .gap').count()
+        check('bars: gaps for the three Perth holidays in the booking', gaps, 3)
+        check('bars: gap explains itself', pg.locator('.b[data-id="b001"] .gap').first.get_attribute('title'), 'Christmas Day')
+        # keyboard: one Tab stop per row, arrows move along and down
+        pg.locator('.row.person', has_text='Alex Reed').locator('.who').click()
+        check('keyboard: clicking a name focuses their first bar', pg.evaluate("document.activeElement.dataset.id"), 'b001')
+        pg.keyboard.press('ArrowDown')
+        check('keyboard: arrow down moves to the next person', pg.evaluate("document.activeElement.closest('.row').innerText.indexOf('Priya Nair') >= 0"), True)
         # regression: with a search filter on, a drag books the person on the visible row
         pg.fill('#fText', 'Mei')
         row = track('Mei Tanaka'); bb = row.bounding_box()

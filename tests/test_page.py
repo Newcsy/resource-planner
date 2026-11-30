@@ -124,14 +124,15 @@ def main():
         check('form has the dragged days', [pg.input_value('#bkS'), pg.input_value('#bkE')], ['2026-11-30', '2026-12-25'])
         check('form: a new booking fills the free hours of the day', pg.input_value('#bkH'), '8')
         pg.select_option('#bkJ', label='26-0001 North Plant Upgrade')
-        check('form: total of working days', pg.inner_text('#bkTot'), '19 working days × 8 h = 152 h')
+        check('form: working days and total hours', [pg.inner_text('#bkD'), pg.input_value('#bkT')], ['Duration: 19 working days', '152'])
+        check('form: Allocation tab is open', pg.get_attribute('#tabJob', 'aria-selected'), 'true')
         pg.click('#pop button.primary')
         pg.wait_for_function("new Set([...document.querySelectorAll('.b')].map(e => e.dataset.id)).size === 9")
         c = last('bookings')
         row = c['rows'][0]
         new_id = row.pop('id')
         check('booking saved with database column names', [c['op'], row],
-              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_date': '2026-11-30', 'end_date': '2026-12-25', 'hours_day': 8, 'pencilled': False}])
+              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_date': '2026-11-30', 'end_date': '2026-12-25', 'hours_day': 8, 'pencilled': False, 'notes': None}])
         check('toast confirms', 'Booked' in pg.inner_text('#toast'), True)
         check('bar breaks at weekends and Christmas Day', pg.locator('.b[data-id="%s"]' % new_id).count(), 4)
 
@@ -226,6 +227,28 @@ def main():
         check('form: no warning on a normal booking', pg.inner_text('#bkWarn'), '')
         pg.keyboard.press('Escape')
 
+        # the form's Time off tab, total hours and notes
+        pg.evaluate("document.getElementById('sc').scrollLeft = 0")
+        drag_new('Mei Tanaka', 5, 5, 0, 1)
+        pg.wait_for_selector('#pop:not([hidden])')
+        pg.click('#tabOff')
+        check('time off tab: shows leave types, not projects', [pg.is_visible('#bkL'), pg.is_visible('#bkJ'), pg.inner_text('#bkSave')], [True, False, 'Add time off'])
+        pg.fill('#bkT', '8'); pg.dispatch_event('#bkT', 'input')
+        check('total hours sets hours a day', pg.input_value('#bkH'), '4')
+        pg.fill('#bkN', 'Dentist mornings')
+        pg.click('#bkSave')
+        pg.wait_for_timeout(150)
+        r = last('bookings')['rows'][0]
+        check('time off saved on the leave project with a note', [r['project_id'], r['hours_day'], r['start_date'], r['end_date'], r['notes']], ['j04', 4, '2026-12-07', '2026-12-08', 'Dentist mornings'])
+        drag_new('Mei Tanaka', 6, 6, 2, 2)
+        pg.wait_for_selector('#pop:not([hidden])')
+        pg.select_option('#bkJ', label='26-0001 North Plant Upgrade')
+        pg.click('#bkP')
+        pg.select_option('#bkW', label='Ravi Kumar · Chennai')
+        pg.click('#bkSave')
+        pg.wait_for_timeout(150)
+        r = last('bookings')['rows'][0]
+        check('allocation: tentative and assigned to someone else', [r['person_id'], r['pencilled'], r['start_date']], ['s05', True, '2026-12-16'])
         pg.click('#oLeave')
         pg.select_option('#lvP', label='Priya Nair · Perth')
         pg.fill('#lvS', '2026-12-21')

@@ -74,6 +74,7 @@ create table public.bookings (
   end_date   date not null,                -- last day
   hours_day  numeric not null check (hours_day > 0 and hours_day <= 24),  -- hours each working day (for leave, hours off)
   pencilled  boolean not null default false,
+  notes      text check (char_length(notes) <= 2000),
   updated_at timestamptz not null default now(),
   updated_by uuid,
   constraint bookings_dates_check check (end_date >= start_date)

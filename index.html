@@ -120,7 +120,22 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 #gate h2{font:600 20px/1.2 var(--cond);margin:0}
 #gate p{margin:0;color:var(--muted);font-size:13px}
 #gate label[hidden]{display:none}
-#rep{position:fixed;left:0;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}
+#rep,#lvv{position:fixed;left:0;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}
+#rep[hidden],#lvv[hidden]{display:none}
+.lc{border-collapse:separate;border-spacing:0;font-size:11.5px;font-variant-numeric:tabular-nums}
+.lc th,.lc td{padding:0;height:24px;min-width:26px;text-align:center;border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}
+.lc th{font-weight:500;color:var(--muted);background:var(--panel);position:sticky;top:0;z-index:2}
+.lc th.mo{border-right:1px solid var(--line);text-align:left;padding-left:4px}
+.lc td.nm,.lc th.nm{position:sticky;left:0;background:var(--panel);text-align:left;padding:0 10px;min-width:190px;white-space:nowrap;z-index:1;border-right:1px solid var(--line)}
+.lc th.nm{z-index:3}
+.lc tr.of td{background:var(--gh);font:600 12.5px/1.2 var(--cond);text-align:left;padding:4px 10px}
+.lc td.lp{background:#c9d8ee;color:#1d3d6b;font-weight:600} .lc td.lp.full{background:#6f97cf;color:#fff}
+.lc td.lu{background:#f3d3b8;color:#7a3e10;font-weight:600} .lc td.lu.full{background:#d88a4f;color:#fff}
+.lc td.ph{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 5px)}
+.lc td.now{box-shadow:inset 2px 0 0 var(--accent)}
+.wkoff{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.wkoff>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel)}
+.wkoff b{display:block;font-size:13px;margin-bottom:4px}.wkoff ul{margin:0;padding-left:16px;font-size:12.5px}.wkoff li{margin:2px 0}.wkoff .none{color:var(--muted);font-size:12.5px}
 #rep[hidden]{display:none}
 .rp-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}
 .rp-h h2{font:600 20px/1.2 var(--cond);margin:0;flex:1;min-width:220px}
@@ -166,7 +181,7 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
   <select id="fOffice" aria-label="Filter by office"><option value="">All offices</option></select>
   <input id="fText" type="search" placeholder="Find a person or job" aria-label="Find a person or job" style="width:180px">
   <div class="spacer"></div>
-  <button id="oLeave" hidden>Add leave</button><button id="oRep" aria-pressed="false">Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
+  <button id="oLeave" hidden>Add leave</button><button id="oLv" aria-pressed="false">Leave calendar</button><button id="oRep" aria-pressed="false">Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
   <button id="oAcct" hidden></button>
 </header>
 <div id="note" class="note" hidden></div>
@@ -181,6 +196,7 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
   <span>Drag across empty weeks to book. Drag a bar to move it or change who it's for. Drag its ends to stretch it. Click a bar to edit.</span>
 </footer>
 <section id="rep" aria-label="Report" hidden></section>
+<section id="lvv" aria-label="Leave calendar" hidden></section>
 <div id="pop" role="dialog" aria-modal="false" aria-labelledby="popT" hidden></div>
 <aside id="dr" aria-labelledby="drT" hidden></aside>
 <div id="toast" role="status" hidden></div>
@@ -273,7 +289,7 @@ function removeBooking(id){var prev=bookings.get(id);if(!prev)return;var lv=(pro
 function refreshDrawer(){if(!drawer)return;if(drawer.refresh){drawer.refresh();return}if(!drawer.opt.edit)drawDrawer()}
 
 function schedule(){if(drag){pending=true;return}if(schedule.q)return;
- var run=function(){if(!schedule.q)return;cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0;render();if(repOn)drawReport()};
+ var run=function(){if(!schedule.q)return;cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0;render();if(repOn)drawReport();if(lvOn)drawLeaveCal()};
  schedule.q={a:requestAnimationFrame(run),t:setTimeout(run,60)}}
 function renderNow(){if(schedule.q){cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0}if(!drag){render();if(repOn)drawReport()}}
 function visible(){var q=fText.trim().toLowerCase(),bp=q?byPerson():null,arr=[];people.forEach(function(p,id){if(p.archived)return;if(fOffice&&p.office!==fOffice)return;if(q){var hit=(p.name+' '+(p.role||'')+' '+(p.group||'')).toLowerCase().indexOf(q)>=0;if(!hit)hit=(bp.get(id)||[]).some(function(b){var pr=projects.get(b.j);return pr&&((pr.name||'')+' '+(pr.client||'')).toLowerCase().indexOf(q)>=0});if(!hit)return}arr.push(Object.assign({id:id},p))});
@@ -724,7 +740,58 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
   var pl=[['Job','Client','Value (AUD)','Win chance','Start','Weeks','DBMV hours','Unbooked hours','Hours from','Included']];R.jobs.forEach(function(j){pl.push([j.pr.name,j.pr.client||'',j.pr.value_aud,j.win,j.start?fmtY(j.start):'',j.dur||null,Math.round(j.tot),Math.round(j.unbooked),j.pr.hours_basis==='priced'?'Pricing schedule':'Estimate from value',j.on?'Yes':'No'])});
   sheet('Utilisation by month',u,'0%');sheet('Spare FTE by month',sp,'0.0');sheet('Hours of work by month',dem,'#,##0');sheet('Utilisation next 12 weeks',wk,'0%');sheet('Hiring requirements',hrs);sheet('Risks',rk);sheet('Pipeline jobs',pl);
   X.writeFile(wb,'resource-report-'+todayIso()+'.xlsx')}).catch(function(){say('The Excel file could not be made. Check your connection and try again.')})}
-document.getElementById('oRep').onclick=function(){repOn=!repOn;this.setAttribute('aria-pressed',String(repOn));if(repOn){closePop();closeDrawer();if(SB&&me)loadExtra()}drawReport()};
+
+// ---------------------------------------------------------------- leave calendar: who is off, by name
+var lvOn=false,lvYear=null,lvType='all';
+function leaveByWeek(pid){var m={};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
+ for(var w=b.s;w<=b.e;w=addW(w,1)){var o=m[w]||(m[w]={paid:0,unpaid:0});if(un)o.unpaid+=+b.h;else o.paid+=+b.h}});return m}
+function drawLeaveCal(){var el=document.getElementById('lvv');if(!lvOn){el.hidden=true;return}
+ var keepT=el.scrollTop,keepL=(el.querySelector('.rp-w.cal')||{}).scrollLeft||0,yr=lvYear||+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',today=todayIso();
+ var w0=monday(Y0);if(w0<Y0)w0=addW(w0,1);var ws=[];for(var w=w0;w<=Y1;w=addW(w,1))ws.push(w);
+ var ppl=[];people.forEach(function(p,id){if(!p.archived&&(!fOffice||p.office===fOffice))ppl.push({id:id,p:p,lv:leaveByWeek(id)})});
+ ppl.sort(function(a,b){return String(a.p.office).localeCompare(String(b.p.office))||String(a.p.name).localeCompare(String(b.p.name))});
+ function hrs(x){if(!x)return 0;return lvType==='paid'?x.paid:lvType==='unpaid'?x.unpaid:x.paid+x.unpaid}
+ el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
+ el.append(h('div',{class:'rp-h'},h('h2',{text:'Leave calendar'}),
+  h('div',{class:'grp'},h('button',{type:'button','aria-label':'Previous year',text:'◀',onclick:function(){lvYear=yr-1;drawLeaveCal()}}),h('b',{text:String(yr),style:'padding:0 8px'}),h('button',{type:'button','aria-label':'Next year',text:'▶',onclick:function(){lvYear=yr+1;drawLeaveCal()}})),
+  h('div',{class:'grp'},h('span',null,'Show'),[['all','All leave'],['paid','Paid'],['unpaid','Unpaid']].map(function(o){return h('button',{type:'button','aria-pressed':String(lvType===o[0]),text:o[1],onclick:function(){lvType=o[0];drawLeaveCal()}})})),
+  readOnly?null:h('button',{type:'button',class:'primary',text:'Add leave',onclick:function(){openDrawer('leave')}}),
+  h('button',{type:'button',text:'Download for Excel',onclick:function(){leaveXlsx(yr,ws,ppl)}})),
+  h('p',{class:'hint',text:(fOffice?fOffice+' only (office filter is on). ':'')+'Leave is entered as hours off in a week, so it shows by week. Public holidays are per office and shown hatched.'}));
+ // who is off in the next 8 weeks
+ var wk=h('div',{class:'wkoff'});for(var i=0;i<8;i++){var w=addW(THIS,i),items=[];
+  ppl.forEach(function(x){var v=x.lv[w];if(!v)return;var t=hrs(v);if(t>0)items.push([x.p.name+' ('+x.p.office+')',t,v.unpaid&&lvType!=='paid'?(v.paid?'paid and unpaid':'unpaid'):'paid'])});
+  var hols=[];OFFICES.forEach(function(o){if(fOffice&&o!==fOffice)return;var ho=holH.get(o+'|'+w);if(ho)hols.push(o+': '+ho.names.join(', '))});
+  items.sort(function(a,b){return b[1]-a[1]});
+  wk.append(h('div',null,h('b',{text:'Week of '+fmtY(w)+(i===0?' (this week)':'')}),items.length?h('ul',null,items.map(function(it){return h('li',{text:it[0]+': '+days(it[1])+(it[2]!=='paid'?' '+it[2]:'')})})):h('div',{class:'none',text:'Nobody on leave'}),hols.length?h('div',{class:'hint',style:'margin-top:4px',text:'Public holidays: '+hols.join('; ')}):null))}
+ // calendar grid
+ var head=h('tr',null,h('th',{class:'nm',text:'Person'})),mrow=h('tr',null,h('th',{class:'nm',text:''})),lastM='',span=null;
+ ws.forEach(function(w){var mk=w.slice(0,7);if(mk!==lastM){span=h('th',{class:'mo',colspan:'1',text:MON[+mk.slice(5,7)-1]});mrow.append(span);lastM=mk}else span.setAttribute('colspan',String(+span.getAttribute('colspan')+1));head.append(h('th',{title:'Week of '+fmtY(w),text:String(+w.slice(8,10))}))});
+ var tb=h('tbody'),office='';
+ ppl.forEach(function(x){if(x.p.office!==office){office=x.p.office;tb.append(h('tr',{class:'of'},h('td',{colspan:String(ws.length+1),text:office})))}
+  var tr=h('tr',null,h('td',{class:'nm'},h('button',{type:'button',class:'quiet',style:'padding:0;color:var(--ink);font-weight:500',text:x.p.name,onclick:function(){openDrawer('person',{p:x.id,y:yr})}})));
+  ws.forEach(function(w){var v=x.lv[w],t=hrs(v),f=full(x.p),ho=holH.get(x.p.office+'|'+w),cls=[];if(ho)cls.push('ph');if(w===THIS)cls.push('now');
+   if(t>0){var un=lvType==='unpaid'||(lvType==='all'&&v.unpaid>v.paid);cls.push(un?'lu':'lp');if(t>=f-0.01)cls.push('full')}
+   var tip=x.p.name+', week of '+fmtY(w)+(t>0?': '+days(t)+' '+(lvType==='all'?(v.unpaid&&v.paid?'leave ('+days(v.paid)+' paid, '+days(v.unpaid)+' unpaid)':v.unpaid?'unpaid leave':'paid leave'):lvType+' leave'):'')+(ho?'. Public holiday: '+ho.names.join(', '):'');
+   tr.append(h('td',{class:cls.join(' ')||null,title:tip,text:t>0?String(Math.round(t/8*2)/2):''}))});
+  tb.append(tr)});
+ var cal=h('div',{class:'rp-w cal',style:'max-height:60vh;overflow:auto'},h('table',{class:'lc'},h('thead',null,mrow,head),tb));
+ // summary per person
+ var sb=h('tbody');ppl.forEach(function(x){var paid=0,un=0,paidT=0,unT=0,hol=0;ws.forEach(function(w){var v=x.lv[w];if(v){paid+=v.paid;un+=v.unpaid;if(w<=today){paidT+=v.paid;unT+=v.unpaid}}var ho=holH.get(x.p.office+'|'+w);if(ho)hol+=Math.min(ho.h,40)});
+  sb.append(h('tr',null,h('td',null,h('button',{type:'button',class:'quiet',style:'padding:0;text-align:left;color:var(--accent)',text:x.p.name,onclick:function(){openDrawer('person',{p:x.id,y:yr})}})),h('td',{class:'l',text:x.p.office}),
+   cell(days(paidT)),cell(days(Math.max(0,paid-paidT))),cell(un?days(unT):''),cell(un&&un>unT?days(un-unT):''),cell(days(hol)),cell(days(paid+un+hol))))});
+ var sum=h('section',{class:'rp-s'},h('h3',{text:'Leave by person, '+yr}),h('p',{text:'Taken is up to today. Booked is leave entered for later in the year. Days are 8 hours.'}),
+  h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'Person'}),h('th',{class:'l',text:'Office'}),h('th',{text:'Paid taken'}),h('th',{text:'Paid booked'}),h('th',{text:'Unpaid taken'}),h('th',{text:'Unpaid booked'}),h('th',{text:'Public holidays'}),h('th',{text:'Total days off'}))),sb)));
+ el.append(h('section',{class:'rp-s'},h('h3',{text:'Who is off, next 8 weeks'}),wk),h('section',{class:'rp-s'},h('h3',{text:'Calendar, '+yr+' (days off each week)'}),
+  h('p',{text:'Blue is paid leave, orange unpaid, darker for a whole week. Hatched weeks have a public holiday for that office. Click a name for their full figures.'}),cal),sum);
+ el.scrollTop=keepT;var c2=el.querySelector('.rp-w.cal');if(c2){if(keepL)c2.scrollLeft=keepL;else{var nowTd=c2.querySelector('td.now');if(nowTd)c2.scrollLeft=Math.max(0,nowTd.offsetLeft-260)}}}
+function leaveXlsx(yr,ws,ppl){loadXlsx().then(function(X){var wb=X.utils.book_new(),rows=[['Person','Office','Group'].concat(ws.map(function(w){return fmtY(w)}))];
+ ppl.forEach(function(x){rows.push([x.p.name,x.p.office,x.p.group].concat(ws.map(function(w){var v=x.lv[w];return v&&(v.paid+v.unpaid)?(v.paid+v.unpaid)/8:null})))});
+ var s1=X.utils.aoa_to_sheet([['Leave calendar '+yr+' (days of leave each week, paid and unpaid)'],[]].concat(rows));X.utils.book_append_sheet(wb,s1,'Calendar');
+ var t=[['Person','Office','Paid leave days','Unpaid leave days','Public holiday days']];ppl.forEach(function(x){var pd=0,ud=0,hd=0;ws.forEach(function(w){var v=x.lv[w];if(v){pd+=v.paid/8;ud+=v.unpaid/8}var ho=holH.get(x.p.office+'|'+w);if(ho)hd+=Math.min(ho.h,40)/8});t.push([x.p.name,x.p.office,pd,ud,hd])});
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(t),'By person');X.writeFile(wb,'leave-'+yr+'.xlsx')}).catch(function(){say('The Excel file could not be made. Check your connection and try again.')})}
+document.getElementById('oLv').onclick=function(){lvOn=!lvOn;this.setAttribute('aria-pressed',String(lvOn));if(lvOn&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}if(lvOn){closePop();closeDrawer()}drawLeaveCal()};
+document.getElementById('oRep').onclick=function(){repOn=!repOn;this.setAttribute('aria-pressed',String(repOn));if(repOn&&lvOn){lvOn=false;document.getElementById('oLv').setAttribute('aria-pressed','false');drawLeaveCal()}if(repOn){closePop();closeDrawer();if(SB&&me)loadExtra()}drawReport()};
 var stores={people:people,projects:projects,bookings:bookings},loadT=null;
 function loadedOnce(){if(got.people&&got.projects&&got.bookings){clearTimeout(loadT);if(!failed&&conn==='ok'&&me)note.hidden=true;setStatus()}}
 // One request returns at most 1,000 rows, so tables are read in pages. Bookings that ended more than a month before the first week shown are left out.

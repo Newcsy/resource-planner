@@ -225,7 +225,7 @@ body.navmin #oFold .ic{transform:rotate(180deg)}
 #plv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#plv[hidden]{display:none}
 .rp-t tr.muted td{color:var(--muted)}
 .rp-t.pl tr.sec td{padding-top:14px;font:600 12px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:none!important}
-:root{--pl-cap:var(--ink);--pl-act:#14a89b;--pl-back:#7b8794;--pl-rec:#b93a32;--pl-pipe:#f08a80;--pl-bud:#5fb4dc;--pl-fc:#e2b100}
+:root{--pl-sub:#f6c7c1;--pl-cap:var(--ink);--pl-act:#14a89b;--pl-back:#7b8794;--pl-rec:#b93a32;--pl-pipe:#f08a80;--pl-bud:#5fb4dc;--pl-fc:#e2b100}
 .plc-w{margin-top:6px;min-width:0}.plc{display:block;max-width:100%;height:auto}
 #plv details,#plv section{min-width:0;max-width:100%}#plv .rp-h{flex-wrap:wrap}#plv .rp-k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.plc .gl{stroke:var(--line-soft);shape-rendering:crispEdges}.plc .ax{font:10.5px var(--sans);fill:var(--muted)}.plc rect{shape-rendering:crispEdges}
 .rp-k.sm .tile{padding:8px 12px}.rp-k.sm .tile b{font-size:20px;font-weight:650}.rp-k.sm .tile small{font-size:11.5px}
@@ -970,9 +970,12 @@ function fyNow(){var t=new Date(parse(todayIso()));return t.getUTCMonth()>=10?t.
 function plRange(){var t=new Date(parse(todayIso())),y=t.getUTCFullYear(),m=t.getUTCMonth();
  if(plPeriod==='next')return{a:iso(Date.UTC(y,m,1)),z:iso(Date.UTC(y,m+12,0)),t:'next 12 months'};
  var fy=plFY==null?fyNow():plFY;return{a:iso(Date.UTC(fy,0,1)),z:iso(Date.UTC(fy,11,31)),t:String(fy),fy:fy}}
+// In-house share of pipeline value (the rest goes to subconsultants) and the margin DBMV keeps on subconsultant work
+function plInhouse(){var e=settings.estimate||{};return e.inhouse_share!=null?+e.inhouse_share:0.8}
+var SUB_MARGIN=0.10;
 function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z-A)/DAY)+1,mk=[],mi={},i;
  for(i=0;i<nd;i++){var k=iso(A+i*DAY).slice(0,7);if(!(k in mi)){mi[k]=mk.length;mk.push(k)}}
- var NM=mk.length,Z0=function(){return new Float64Array(NM)},T={hc:Z0(),av:Z0(),bill:Z0(),rev:Z0(),sAct:Z0(),sBack:Z0(),sRec:Z0(),sPipe:Z0(),pen:Z0(),pipeB:Z0(),pipe:Z0(),cost:Z0(),ot:Z0(),c85:Z0(),cF:Z0(),pot:Z0(),p85:Z0()},ppl=[],borrowed=[],bp=byPerson(),missing=[],office={},today=todayIso(),recent=addD(today,-90),jobSold={};
+ var NM=mk.length,Z0=function(){return new Float64Array(NM)},T={hc:Z0(),av:Z0(),bill:Z0(),rev:Z0(),sAct:Z0(),sBack:Z0(),sRec:Z0(),sPipe:Z0(),sSub:Z0(),pen:Z0(),pipeB:Z0(),pipe:Z0(),cost:Z0(),ot:Z0(),c85:Z0(),cF:Z0(),pot:Z0(),p85:Z0()},ppl=[],borrowed=[],bp=byPerson(),missing=[],office={},today=todayIso(),recent=addD(today,-90),jobSold={};
  people.forEach(function(p,id){if(p.archived)return;var rt=rates.get(id)||{};if(rt.bor){borrowed.push({id:id,p:p,rt:rt});return}var sell=rt.s||0,cost=rt.c||0,ov=p.group===OVER,f8=8*fteOf(p),list=bp.get(id)||[],cas=!!rt.cas,fac=cas?1:(rt.ph||1500*fteOf(p))/(2080*fteOf(p));
   if(!ov&&(rt.s==null||rt.c==null))missing.push(p.name);else if(ov&&rt.c==null)missing.push(p.name);
   var dj=new Float64Array(nd),dr=new Float64Array(nd),dp=new Float64Array(nd),dpp=new Float64Array(nd),dn=new Float64Array(nd),dl=new Float64Array(nd),du=new Float64Array(nd);
@@ -992,23 +995,25 @@ function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z
    o.av+=av;o.bill+=bj;o.rev+=rv;o.pen+=pv;o.pot+=av*sell;o.p85+=av*0.85*sell}
   for(var mm=0;mm<NM;mm++)T.hc[mm]+=ov?0:fteOf(p);
   var of=office[p.office]||(office[p.office]={rev:0,cost:0,cF:0,c85:0,pot:0,p85:0,bill:0,av:0});['rev','cost','cF','c85','pot','p85','bill','av'].forEach(function(k){of[k]+=o[k]});ppl.push(o)});
+ // Only DBMV's in-house share of a pipeline job's value is work the team delivers; the rest (EI&C and other subconsultants) is passed through.
+ var IN=plInhouse();
  projects.forEach(function(pr,id){if(pr.status!=='pipeline'||pr.archived||pr.include===false||(pr.kind&&pr.kind!=='job'))return;var v=+pr.value_aud||0,w=+pr.win_prob||0,dur=+pr.duration_weeks||0;if(!v||!w||!pr.start_date||!dur)return;
   var left=Math.max(0,v-(jobSold[id]||0)),end=addD(pr.start_date,dur*7-1),n=wdays(pr.start_date,end);if(!left||!n)return;var per=left*w/n;
-  for(var t=Math.max(parse(pr.start_date),A,parse(today)),z=Math.min(parse(end),Z);t<=z;t+=DAY){var ds=iso(t);if(!isWd(ds))continue;var m=mi[ds.slice(0,7)];T.pipe[m]+=per;T.sPipe[m]+=per}});
+  for(var t=Math.max(parse(pr.start_date),A,parse(today)),z=Math.min(parse(end),Z);t<=z;t+=DAY){var ds=iso(t);if(!isWd(ds))continue;var m=mi[ds.slice(0,7)];T.pipe[m]+=per*IN;T.sPipe[m]+=per*IN;T.sSub[m]+=per*(1-IN)}});
  return{R0:R0,mk:mk,T:T,ppl:ppl,missing:missing,office:office,borrowed:borrowed}}
 // Revenue forecast against budget, laid out like the company profit and loss dashboard, with what the current team can bill alongside
 function plSummary(M){var T=M.T,mk=M.mk,N=mk.length,act=new Float64Array(N),bud=new Float64Array(N),fc=new Float64Array(N),hasB=false,hasF=false,k;
  for(k=0;k<N;k++){var pm=plMonths.get(mk[k]+'-01')||{};act[k]=pm.actual!=null?+pm.actual:T.sAct[k];if(pm.budget!=null){bud[k]=+pm.budget;hasB=true}if(pm.forecast!=null){fc[k]=+pm.forecast;hasF=true}}
  var tot=new Float64Array(N),gap=new Float64Array(N),fte=new Float64Array(N);
- for(k=0;k<N;k++){tot[k]=act[k]+T.sBack[k]+T.sRec[k]+T.sPipe[k];gap[k]=tot[k]-T.pot[k];var perFte=T.hc[k]?T.pot[k]/T.hc[k]:0;fte[k]=perFte?gap[k]/perFte:0}
+ for(k=0;k<N;k++){tot[k]=act[k]+T.sBack[k]+T.sRec[k]+T.sPipe[k]+T.sSub[k];gap[k]=tot[k]-T.sSub[k]-T.pot[k];var perFte=T.hc[k]?T.pot[k]/T.hc[k]:0;fte[k]=perFte?gap[k]/perFte:0}
  var S=function(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s},avgB=hasB?S(bud)/N:0;
- return{mk:mk,act:act,back:T.sBack,rec:T.sRec,pipe:T.sPipe,tot:tot,bud:bud,fc:fc,cap:T.p85,cap100:T.pot,hc:T.hc,gap:gap,fte:fte,hasB:hasB,hasF:hasF,avgB:avgB,S:S,
+ return{mk:mk,act:act,back:T.sBack,rec:T.sRec,pipe:T.sPipe,sub:T.sSub,tot:tot,bud:bud,fc:fc,cap:T.p85,cap100:T.pot,hc:T.hc,gap:gap,fte:fte,hasB:hasB,hasF:hasF,avgB:avgB,S:S,
   cover:avgB?{back:S(T.sBack)/avgB,rec:S(T.sRec)/avgB,pipe:S(T.sPipe)/avgB}:null}}
 function plChart(P,width){var W=Math.max(480,Math.round(width||900)),H=220,L=66,R=8,Tp=10,B=22,N=P.mk.length,cw=(W-L-R)/N,bw=Math.min(34,cw*0.55),max=0,k;
  for(k=0;k<N;k++)max=Math.max(max,P.tot[k],P.bud[k],P.fc[k],P.cap100[k]);if(!max)max=1;var step=Math.pow(10,Math.floor(Math.log10(max)));if(max/step<=2)step/=4;else if(max/step<=5)step/=2;max=Math.ceil(max/step)*step;
  var y=function(v){return Math.round(Tp+(H-Tp-B)*(1-v/max))+.5},o=['<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plc" role="img" aria-label="Revenue forecast against budget and team capacity by month">'];
  for(var g=0;g<=max+1e-6;g+=step)o.push('<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'" class="gl"/><text x="'+(L-6)+'" y="'+(y(g)+3.5)+'" class="ax" text-anchor="end">'+money(g)+'</text>');
- var C=[['act','var(--pl-act)'],['back','var(--pl-back)'],['rec','var(--pl-rec)'],['pipe','var(--pl-pipe)']];
+ var C=[['act','var(--pl-act)'],['back','var(--pl-back)'],['rec','var(--pl-rec)'],['pipe','var(--pl-pipe)'],['sub','var(--pl-sub)']];
  for(k=0;k<N;k++){var x=Math.round(L+k*cw+(cw-bw)/2),base=0;C.forEach(function(c){var v=P[c[0]][k];if(v<=0)return;var y1=y(base+v),y0=y(base);o.push('<rect x="'+x+'" y="'+y1+'" width="'+Math.round(bw)+'" height="'+Math.max(1,y0-y1)+'" fill="'+c[1]+'"><title>'+mLabel(P.mk[k])+' '+c[0]+': '+money(v)+'</title></rect>');base+=v});
   o.push('<text x="'+(L+k*cw+cw/2)+'" y="'+(H-6)+'" class="ax" text-anchor="middle">'+mLabel(P.mk[k])+'</text>')}
  function line(arr,col,lbl,dash){var pts=[];for(var i=0;i<N;i++)pts.push((L+i*cw+cw/2).toFixed(1)+','+y(arr[i]));o.push('<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+'/>');for(i=0;i<N;i++)o.push('<circle cx="'+(L+i*cw+cw/2).toFixed(1)+'" cy="'+y(arr[i])+'" r="3" fill="'+col+'"><title>'+lbl+' '+mLabel(P.mk[i])+': '+money(arr[i])+'</title></circle>')}
@@ -1020,9 +1025,9 @@ function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{c
  var tiles=h('div',{class:'tiles rp-k sm'},
   kt('Actual and forecast',money(tot),P.hasB?(tot>=bud?money(tot-bud)+' over':money(bud-tot)+' under')+' budget of '+money(bud):'no budget entered yet'),
   kt('Team can bill at 100%',money(cap100),(Math.round(hcAvg*10)/10)+' FTE; '+money(cap)+' at 85%'),
-  kt(gap>=0?'Forecast above 100% capacity':'Capacity to spare at 100%',money(Math.abs(gap)),gap>=0?'about '+(Math.round(fteAvg*10)/10)+' extra FTE on average, after the team is fully used':'room for about '+(Math.round(-fteAvg*10)/10)+' FTE of extra work',gap>=0?'warn':'good'),
+  kt(gap>=0?'DBMV work above 100% capacity':'Capacity to spare at 100%',money(Math.abs(gap)),gap>=0?'about '+(Math.round(fteAvg*10)/10)+' extra FTE on average, after the team is fully used':'room for about '+(Math.round(-fteAvg*10)/10)+' FTE of extra work',gap>=0?'warn':'good'),
   kt('Booked (actual, backlog, wins)',money(S(P.act)+S(P.back)+S(P.rec)),pct(cap?(S(P.act)+S(P.back)+S(P.rec))/cap:NaN)+' of team capacity'),
-  kt('Pipeline (weighted)',money(S(P.pipe)),P.cover?'months cover '+(P.cover.back+P.cover.rec+P.cover.pipe).toFixed(2):'value × win chance, plus pencilled'));
+  kt('Pipeline (weighted)',money(S(P.pipe)+S(P.sub)),money(S(P.pipe))+' DBMV work, '+money(S(P.sub))+' subconsultants'+(P.cover?'; months cover '+(P.cover.back+P.cover.rec+P.cover.pipe).toFixed(2):'')));
  var th=h('tr',null,h('th',{class:'l',text:''}),P.mk.map(function(k){return h('th',{text:mLabel(k)})}),h('th',{text:'Total'}));
  function k$(v){return v?money(v).replace('$',''):''}
  function moneyRow(lbl,arr,opt){opt=opt||{};var tr=h('tr',opt.cls?{class:opt.cls}:null,h('td',{class:'l',text:lbl}));for(var i=0;i<N;i++){var v=arr[i];
@@ -1033,17 +1038,17 @@ function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{c
  var gc=function(v){return v>0.5?'warn':v<-0.5?'good':null},sgn=function(v){return v?(v>0?'+':'−')+money(Math.abs(v)).replace('$',''):''};
  var tb=h('tbody',null,
   (P.hasB||plBudEdit)?moneyRow('Budget',P.bud,{key:'budget'}):null,(P.hasF||plBudEdit)?moneyRow('Forecast',P.fc,{key:'forecast'}):null,plBudEdit?moneyRow('Actual from WIP',wip,{key:'actual'}):null,
-  moneyRow('Actual',P.act),moneyRow('Backlog',P.back),moneyRow('Recent wins',P.rec),moneyRow('Pipeline (weighted)',P.pipe),moneyRow('Total',P.tot,{cls:'tot'}),
+  moneyRow('Actual',P.act),moneyRow('Backlog',P.back),moneyRow('Recent wins',P.rec),moneyRow('Pipeline, DBMV work (weighted)',P.pipe),moneyRow('Pipeline, subconsultants (weighted)',P.sub),moneyRow('Total',P.tot,{cls:'tot'}),
   h('tr',{class:'sec'},h('td',{class:'l',colspan:String(N+2),text:'Current team ('+(Math.round(hcAvg*10)/10)+' FTE)'})),
   moneyRow('Team can bill at 85%',P.cap),
   moneyRow('Team can bill at 100%',P.cap100),
-  moneyRow('Forecast above (+) or below 100% capacity',P.gap,{fmt:sgn,c:gc,cls:'tot'}),
+  moneyRow('DBMV work above (+) or below 100% capacity',P.gap,{fmt:sgn,c:gc,cls:'tot'}),
   moneyRow('Extra FTE needed (+) or spare',P.fte,{fmt:function(v){return Math.abs(v)<0.05?'':(v>0?'+':'−')+Math.abs(Math.round(v*10)/10)},c:gc,tfmt:function(){return (fteAvg>0?'+':'−')+Math.abs(Math.round(fteAvg*10)/10)+' avg'}}));
- var key=h('div',{class:'la-k'},[['var(--pl-act)','Actual'],['var(--pl-back)','Backlog'],['var(--pl-rec)','Recent wins'],['var(--pl-pipe)','Pipeline']].map(function(c){return h('span',null,h('em',{style:'background:'+c[0]}),c[1])}),
+ var key=h('div',{class:'la-k'},[['var(--pl-act)','Actual'],['var(--pl-back)','Backlog'],['var(--pl-rec)','Recent wins'],['var(--pl-pipe)','Pipeline, DBMV work'],['var(--pl-sub)','Pipeline, subconsultants']].map(function(c){return h('span',null,h('em',{style:'background:'+c[0]}),c[1])}),
   h('span',null,h('em',{style:'height:0;border-top:2px dashed var(--pl-cap);background:none'}),'Team capacity at 100%'),P.hasB?h('span',null,h('em',{style:'height:3px;background:var(--pl-bud)'}),'Budget'):null,P.hasF?h('span',null,h('em',{style:'height:3px;background:var(--pl-fc)'}),'Forecast'):null);
  var cw=(document.getElementById('plv').clientWidth||1200)-140;
  el.append(tiles,key,plChart(P,cw),h('div',{class:'quick',style:'margin:10px 0 4px'},h('button',{type:'button',id:'plBud',class:plBudEdit?'primary':null,text:plBudEdit?'Done editing':'Edit budget, forecast and actuals',onclick:function(){plBudEdit=!plBudEdit;drawPL()}}),
-  h('span',{class:'hint',text:'$ in thousands (k) or millions (m). Actual is booked hours on won jobs to today at sell rates, unless a WIP actual is entered. Team capacity is available hours × sell rates; extra FTE is only counted once the team is at 100%. Pipeline values include any subconsultant share.'})),
+  h('span',{class:'hint',text:'$ in thousands (k) or millions (m). Actual is booked hours on won jobs to today at sell rates, unless a WIP actual is entered. Team capacity is available hours × sell rates; extra FTE is only counted once the team is at 100%. Pipeline is split: '+pct(plInhouse())+' of each job\u2019s value is DBMV work, the rest subconsultants (EI&C and others). Capacity and extra FTE count DBMV work only.'})),
   h('div',{class:'rp-w'},h('table',{class:'rp-t pl sm'},h('thead',null,th),tb)));
  return el}
 function savePLMonth(month,key,v){var pm=Object.assign({month:month,budget:null,forecast:null,actual:null},plMonths.get(month)||{});pm[key]=v;plMonths.set(month,pm);drawPL();
@@ -1071,10 +1076,10 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
  function row(lbl,arr,fmtf,cls,strong){var tr=h('tr',strong?{class:'tot'}:null,h('td',{class:'l',text:lbl}));var tot=0;for(var i=0;i<arr.length;i++){tot+=arr[i];var c=typeof cls==='function'?cls(arr[i],i):cls;tr.append(cell(fmtf(arr[i],i),c||null))}tr.append(cell(fmtf(tot,-1),typeof cls==='function'?cls(tot,-1):null));return tr}
  function sub(a,b){var r=new Float64Array(a.length);for(var i=0;i<a.length;i++)r[i]=a[i]-b[i];return r}
  function ratio(num,den,totN,totD){return function(v,i){var n=i<0?totN:num[i],d=i<0?totD:den[i];return d>0?pct(n/d):'–'}}
- var N=M.mk.length,pipeAll=new Float64Array(N),mA=new Float64Array(N);for(var i=0;i<N;i++){pipeAll[i]=T.pipe[i]+T.pipeB[i];}
+ var N=M.mk.length,pipeAll=new Float64Array(N),mA=new Float64Array(N);for(var i=0;i<N;i++){pipeAll[i]=T.pipe[i]+T.pipeB[i];}var subRev=T.sSub,subCost=new Float64Array(N);for(i=0;i<N;i++)subCost[i]=subRev[i]*(1-SUB_MARGIN);
  // Revenue the current team can't deliver at 100% needs extra people or overtime. Price it at what the team costs per dollar billed at 85%.
  var c85s=0,p85s=0;for(i=0;i<N;i++){c85s+=T.c85[i];p85s+=T.p85[i]}var cRatio=p85s?c85s/p85s:0,xCost=new Float64Array(N);
- for(i=0;i<N;i++){var rA=T.rev[i]+T.pen[i]+pipeAll[i],over=Math.max(0,rA-T.pot[i]);xCost[i]=over*cRatio;mA[i]=rA-T.cost[i]-xCost[i]}
+ for(i=0;i<N;i++){var rA=T.rev[i]+T.pen[i]+pipeAll[i],over=Math.max(0,rA-T.pot[i]);xCost[i]=over*cRatio;mA[i]=rA+subRev[i]-T.cost[i]-xCost[i]-subCost[i]}
  var mB=sub(T.rev,T.cost),m8=sub(T.p85,T.c85),mH=sub(T.pot,T.cF),hrs=function(v){return Math.round(v).toLocaleString()};
  function grp(t){return h('tr',{class:'sec'},h('td',{class:'l',colspan:String(N+2),text:t}))}
  var mtb=h('tbody',null,
@@ -1088,8 +1093,10 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
   row('Margin',mB,money,mc,true),
   row('Margin %',mB,ratio(mB,T.rev,rev-cost,rev)),
   row('+ Pencilled',T.pen,money),
-  row('+ Pipeline (weighted)',pipeAll,money),
-  row('− Cost to deliver above 100% capacity ('+pct(cRatio)+' of that revenue)',xCost,function(v){return v?money(v):''}),
+  row('+ Pipeline, DBMV work (weighted)',pipeAll,money),
+  row('+ Pipeline, subconsultant work (weighted)',subRev,money),
+  row('− Subconsultant cost ('+pct(1-SUB_MARGIN)+' of their revenue)',subCost,function(v){return v?money(v):''}),
+  row('− Cost to deliver DBMV work above 100% capacity ('+pct(cRatio)+' of that revenue)',xCost,function(v){return v?money(v):''}),
   row('Margin with pencilled and pipeline',mA,money,mc,true),
   grp('Forecast at 85% utilisation'),
   row('Revenue',T.p85,money),

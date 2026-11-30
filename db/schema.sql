@@ -320,3 +320,111 @@ grant select, insert, update, delete on public.pl_months to authenticated;
 create policy pl_months_all on public.pl_months for all to authenticated
   using ((select private.can_see_rates())) with check ((select private.can_see_rates()));
 alter table public.projects add column category text check (char_length(category) <= 80);  -- project category for the pipeline
+
+-- Sign-ins, managed by admins on the planner's Sign-ins page: invite, change role, change email (for the move to new
+-- company emails), reset a forgotten password (the person sets up again) and remove access.
+create or replace function private.must_be_admin() returns void language plpgsql stable security definer set search_path = ''
+as $$ begin
+  if (select private.app_role()) is distinct from 'admin' then raise exception 'only admins can manage sign-ins' using errcode = '42501'; end if;
+end $$;
+create or replace function private.clean_email(e text) returns text language plpgsql immutable set search_path = ''
+as $$ declare x text := lower(trim(coalesce(e, ''))); begin
+  if x !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'that is not an email address' using errcode = 'P0001'; end if;
+  return x;
+end $$;
+
+-- Everyone with a sign-in, and invitations not used yet.
+create or replace function public.signins() returns table (email text, name text, role text, user_id uuid, invited_at timestamptz, last_sign_in timestamptz, signed_up boolean)
+language plpgsql stable security definer set search_path = ''
+as $$ begin
+  perform private.must_be_admin();
+  return query
+    select a.email, a.name, a.role, a.user_id, i.invited_at, u.last_sign_in_at, true
+      from public.app_users a join auth.users u on u.id = a.user_id left join private.invites i on i.email = a.email
+    union all
+    select i.email, i.name, i.role, null::uuid, i.invited_at, null::timestamptz, false
+      from private.invites i where not exists (select 1 from public.app_users a where a.email = i.email)
+    order by 2;
+end $$;
+
+-- Invite someone, or change the name and role on an invitation not used yet.
+create or replace function public.invite_signin(p_email text, p_name text, p_role text) returns void
+language plpgsql security definer set search_path = ''
+as $$ declare e text := private.clean_email(p_email); begin
+  perform private.must_be_admin();
+  if p_role not in ('admin', 'lead', 'viewer') then raise exception 'unknown role' using errcode = 'P0001'; end if;
+  if exists (select 1 from auth.users where lower(email) = e) then raise exception 'that email already has a sign-in' using errcode = 'P0001'; end if;
+  insert into private.invites (email, name, role) values (e, coalesce(trim(p_name), ''), p_role)
+    on conflict (email) do update set name = excluded.name, role = excluded.role, invited_at = now(), used_at = null;
+end $$;
+
+-- Change what someone can do. Admins can't change their own role, so there is always an admin.
+create or replace function public.set_signin_role(p_email text, p_role text) returns void
+language plpgsql security definer set search_path = ''
+as $$ declare e text := lower(trim(p_email)); begin
+  perform private.must_be_admin();
+  if p_role not in ('admin', 'lead', 'viewer') then raise exception 'unknown role' using errcode = 'P0001'; end if;
+  if exists (select 1 from public.app_users where email = e and user_id = (select auth.uid())) then raise exception 'you cannot change your own role' using errcode = 'P0001'; end if;
+  update public.app_users set role = p_role where email = e;
+  update private.invites set role = p_role where email = e;
+  if p_role <> 'admin' then delete from private.rate_viewers v using public.app_users a where a.user_id = v.user_id and a.email = e; end if;
+end $$;
+
+-- Change the email someone signs in with. Their password, role and history stay the same; no email is sent.
+create or replace function public.set_signin_email(p_old text, p_new text) returns void
+language plpgsql security definer set search_path = ''
+as $$ declare o text := lower(trim(p_old)); n text := private.clean_email(p_new); u uuid; begin
+  perform private.must_be_admin();
+  if o = n then return; end if;
+  if exists (select 1 from auth.users where lower(email) = n) or exists (select 1 from private.invites where email = n) then
+    raise exception 'that email is already in use' using errcode = 'P0001'; end if;
+  select id into u from auth.users where lower(email) = o;
+  if u is not null then
+    update auth.users set email = n, updated_at = now() where id = u;
+    update auth.identities set identity_data = jsonb_set(identity_data, '{email}', to_jsonb(n)), updated_at = now() where user_id = u and provider = 'email';
+    update public.app_users set email = n where user_id = u;
+  end if;
+  update private.invites set email = n where email = o;
+end $$;
+
+-- Move everyone from one email domain to another, e.g. when the company changes. Returns how many changed.
+create or replace function public.change_signin_domain(p_from text, p_to text) returns integer
+language plpgsql security definer set search_path = ''
+as $$ declare f text := lower(trim(both '@ ' from p_from)); t text := lower(trim(both '@ ' from p_to)); r record; c integer := 0; begin
+  perform private.must_be_admin();
+  if f = '' or t = '' or t !~ '^[^@\s]+\.[^@\s]+$' then raise exception 'enter both domains, e.g. dbmvircon.com' using errcode = 'P0001'; end if;
+  for r in select email from public.app_users where email like '%@' || f union select email from private.invites where email like '%@' || f loop
+    perform public.set_signin_email(r.email, split_part(r.email, '@', 1) || '@' || t); c := c + 1;
+  end loop;
+  return c;
+end $$;
+
+-- Remove someone's sign-in. With keep_invite, they can set up again with the same email (for a forgotten password).
+create or replace function public.remove_signin(p_email text, keep_invite boolean) returns void
+language plpgsql security definer set search_path = ''
+as $$ declare e text := lower(trim(p_email)); u uuid; begin
+  perform private.must_be_admin();
+  select id into u from auth.users where lower(email) = e;
+  if u = (select auth.uid()) then raise exception 'you cannot remove your own sign-in' using errcode = 'P0001'; end if;
+  if keep_invite then
+    if not exists (select 1 from private.invites where email = e) then
+      insert into private.invites (email, name, role) select email, name, role from public.app_users where email = e; end if;
+    update private.invites set used_at = null, invited_at = now() where email = e;
+  else delete from private.invites where email = e; end if;
+  if u is not null then delete from auth.users where id = u; end if;
+end $$;
+
+-- Keep the planner's copy of the email in step if a sign-in's email changes any other way.
+create or replace function private.sync_signin_email() returns trigger language plpgsql security definer set search_path = ''
+as $$ begin
+  if new.email is distinct from old.email then update public.app_users set email = lower(new.email) where user_id = new.id; end if;
+  return new;
+end $$;
+drop trigger if exists planner_sync_email on auth.users;
+create trigger planner_sync_email after update of email on auth.users for each row execute function private.sync_signin_email();
+
+revoke execute on function public.signins(), public.invite_signin(text, text, text), public.set_signin_role(text, text),
+  public.set_signin_email(text, text), public.change_signin_domain(text, text), public.remove_signin(text, boolean) from public, anon;
+grant execute on function public.signins(), public.invite_signin(text, text, text), public.set_signin_role(text, text),
+  public.set_signin_email(text, text), public.change_signin_domain(text, text), public.remove_signin(text, boolean) to authenticated;
+revoke execute on function private.must_be_admin(), private.clean_email(text), private.sync_signin_email() from public, anon, authenticated;

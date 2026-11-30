@@ -158,6 +158,29 @@ select test.try('rates: admin can change', :admin, $$update public.person_rates 
 select test.try('rates: lead cannot switch themselves on', :lead, $$select public.set_rate_viewer('00000000-0000-0000-0000-00000000000b', true)$$, 'denied');
 select test.try('rates: lead cannot list who sees rates', :lead, $$select * from public.rate_viewers() where true$$, 'none');
 select test.try('rates: admin cannot remove themselves', :admin, $$select public.set_rate_viewer('00000000-0000-0000-0000-00000000000a', false)$$, 'error');
+-- Sign-ins: only admins manage them
+insert into auth.identities (user_id, provider, identity_data) values (:lead, 'email', '{"email":"lead@example.test"}');
+select test.try('sign-ins: lead cannot list', :lead, $$select * from public.signins()$$, 'denied');
+select test.try('sign-ins: viewer cannot invite', :viewer, $$select public.invite_signin('x@example.test', 'X', 'admin')$$, 'denied');
+select test.try('sign-ins: admin lists everyone', :admin, $$select * from public.signins()$$, 'ok');
+select test.try('sign-ins: admin invites', :admin, $$select public.invite_signin(' New.Lead@Example.test ', 'New Lead', 'lead')$$, 'ok');
+select test.is('sign-ins: invite stored in lower case', (select role from private.invites where email = 'new.lead@example.test'), 'lead');
+select test.try('sign-ins: bad email refused', :admin, $$select public.invite_signin('not an email', 'X', 'lead')$$, 'error');
+select test.try('sign-ins: cannot invite an existing sign-in', :admin, $$select public.invite_signin('lead@example.test', 'X', 'lead')$$, 'error');
+select test.try('sign-ins: admin cannot change own role', :admin, $$select public.set_signin_role('admin@example.test', 'viewer')$$, 'error');
+select test.try('sign-ins: admin changes a role', :admin, $$select public.set_signin_role('viewer@example.test', 'lead')$$, 'ok');
+select test.is('sign-ins: role changed', (select role from public.app_users where email = 'viewer@example.test'), 'lead');
+select test.try('sign-ins: lead cannot change emails', :lead, $$select public.set_signin_email('lead@example.test', 'lead@new.test')$$, 'denied');
+select test.try('sign-ins: admin changes an email', :admin, $$select public.set_signin_email('lead@example.test', 'Lead@New.test')$$, 'ok');
+select test.is('sign-ins: email changed everywhere', (select u.email || ',' || a.email || ',' || (i.identity_data->>'email') || ',' || coalesce(v.email, '-') from auth.users u join public.app_users a on a.user_id = u.id join auth.identities i on i.user_id = u.id left join private.invites v on v.email = a.email where u.id = :lead), 'lead@new.test,lead@new.test,lead@new.test,lead@new.test');
+select test.try('sign-ins: email in use refused', :admin, $$select public.set_signin_email('viewer@example.test', 'admin@example.test')$$, 'error');
+select test.try('sign-ins: whole domain moves', :admin, $$select public.change_signin_domain('example.test', '@other.test')$$, 'ok');
+select test.is('sign-ins: domain moved', (select string_agg(email, ',' order by email) from public.app_users), 'admin@other.test,lead@new.test,stranger@other.test,viewer@other.test');
+select test.try('sign-ins: cannot remove yourself', :admin, $$select public.remove_signin('admin@other.test', false)$$, 'error');
+select test.try('sign-ins: reset keeps the invite', :admin, $$select public.remove_signin('viewer@other.test', true)$$, 'ok');
+select test.is('sign-ins: reset person can set up again', (select (select count(*) from auth.users where email = 'viewer@other.test') || ',' || (select count(*) from private.invites where email = 'viewer@other.test' and used_at is null)), '0,1');
+select test.try('sign-ins: remove takes the invite too', :admin, $$select public.remove_signin('new.lead@other.test', false)$$, 'ok');
+select test.is('sign-ins: removed invite gone', (select count(*)::text from private.invites where email like 'new.lead%'), '0');
 \pset format aligned
 select n, case when ok then 'PASS' else 'FAIL' end as result, name, detail from test.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from test.results \gset

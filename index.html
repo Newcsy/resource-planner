@@ -125,6 +125,7 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .dr-b{overflow:auto;padding:12px 14px;display:grid;gap:12px;align-content:start}
 .card{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:8px}
 .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line-soft);min-width:0}
+.si-ed{margin-top:6px}.dr-b .li>select{width:auto;flex:none}
 .li div{flex:1;min-width:0}.li div b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{color:var(--muted);font-size:12px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.tile small{color:var(--muted);font-size:11.5px}.tile b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.tile b.crit{color:var(--crit)}.tile b.good{color:var(--good)}.tile b.warn{color:var(--warn)}
 .dr-b .rp-t th,.dr-b .rp-t td{padding:4px 6px}
@@ -262,6 +263,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
   <button id="oProj" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projects</span></button>
   <button id="oPeople" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 4.6 1.8 5.3 5"/></svg><span>People</span></button>
   <button id="oHol" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>Holidays</span></button>
+  <button id="oSign" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.5"/></svg><span>Sign-ins</span></button>
   <div class="spacer"></div>
   <button id="oAcct" class="nv" hidden title="Your account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg><span id="oAcctN"></span></button>
   <button id="oFold" class="nv" aria-label="Narrow the menu" title="Narrow the menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Narrow menu</span></button>
@@ -303,6 +305,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
   <label>Password<input id="giP" type="password" autocomplete="current-password"></label>
   <label id="giP2L" hidden>Password again<input id="giP2" type="password" autocomplete="new-password"></label>
   <div class="err" id="giErr" role="alert"></div>
+  <p class="hint" id="giHelp" style="margin:4px 0 0">Forgotten your password? Ask an admin to reset your sign-in, then set up your account again with the same email.</p>
   <div class="acts"><button type="button" class="quiet" id="giMode" style="margin-right:auto;color:var(--accent);padding-left:0">First time? Set up your account</button><button class="primary" type="submit" id="giB">Sign in</button></div>
 </form></div>
 <script src="vendor/supabase-2.119.2.js"></script>
@@ -579,7 +582,7 @@ function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer();syncNav()
 // The side menu shows where you are: the schedule, the leave calendar or the report, plus any set-up panel that is open.
 document.querySelectorAll('#side .nv').forEach(function(b){var t=b.querySelector('span');if(!b.title&&t&&t.textContent)b.title=t.textContent});
 function syncNav(){var v=repOn?'rep':lvOn?'lv':plOn?'pl':ppOn?'pp':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
- P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oPL',v==='pl');P('oPP',v==='pp');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
+ P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oPL',v==='pl');P('oPP',v==='pp');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oSign',t==='signins');P('oAcct',t==='account');
  document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':v==='pl'?'Profit and loss'+(plOn&&typeof plRange==='function'?', '+plRange().t:''):v==='pp'?'Pipeline':'Schedule'}
 function setView(v){var was=repOn||lvOn||plOn||ppOn;if(v!=='pl')plEdit=false;repOn=v==='rep';lvOn=v==='lv';plOn=v==='pl';ppOn=v==='pp';closePop();if(drawer)closeDrawer();drawReport();drawLeaveCal();drawPL();drawPP();if(v==='sched'&&was)renderNow();
  if((v==='rep'||v==='pl'||v==='pp')&&SB&&me)loadExtra();if(v==='pl')loadRates();syncNav()}
@@ -590,9 +593,9 @@ document.getElementById('oPP').onclick=function(){setView(ppOn?'sched':'pp')};
  document.getElementById('oFold').onclick=function(){var narrow=document.body.classList.contains('navmin')||(window.innerWidth<=900&&!document.body.classList.contains('navwide'));
   document.body.classList.toggle('navmin',!narrow);document.body.classList.toggle('navwide',narrow);try{localStorage.setItem(k,narrow?'wide':'min')}catch(e){}var f=this;f.title=f.ariaLabel=narrow?'Narrow the menu':'Widen the menu'}})();
 function nextWorkday(){var t=parse(todayIso());do{t+=DAY}while([0,6].indexOf(new Date(t).getUTCDay())>=0);return iso(t)}
-function drawDrawer(){if(!drawer)return;drawer.refresh=null;setTimeout(function(){var n=dr.querySelector('.li.new');if(n)n.scrollIntoView({block:'center'})},0);var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in',leave:'Leave',person:'Person'}[tab];
+function drawDrawer(){if(!drawer)return;drawer.refresh=null;setTimeout(function(){var n=dr.querySelector('.li.new');if(n)n.scrollIntoView({block:'center'})},0);var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in',leave:'Leave',person:'Person',signins:'Sign-ins'}[tab];
  dr.textContent='';dr.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';dr.append(h('div',{class:'dr-h'},h('h2',{id:'drT',text:title,style:'flex:1'}),h('button',{class:'quiet','aria-label':'Close',text:'✕',onclick:closeDrawer})),body);
- if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else if(tab==='leave')drawLeave(body,opt);else if(tab==='person')drawPerson(body,opt);else drawHolidays(body);dr.hidden=false}
+ if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else if(tab==='leave')drawLeave(body,opt);else if(tab==='person')drawPerson(body,opt);else if(tab==='signins')drawSignins(body,opt);else drawHolidays(body);dr.hidden=false}
 function drawAccount(body){var roles={admin:'Admin',lead:'Lead',viewer:'View only'},p1=h('input',{id:'acP1',type:'password',autocomplete:'new-password'}),p2=h('input',{id:'acP2',type:'password',autocomplete:'new-password'}),err=h('div',{class:'err'});
  body.append(h('div',{class:'li'},h('div',null,h('b',{text:me?me.name:'Not on the planner’s list'}),h('small',{text:[me?me.email:document.getElementById('oAcctN').textContent,me?roles[me.role]:''].filter(Boolean).join(' · ')}))));
  body.append(h('div',{class:'card'},h('h2',{text:'Change password'}),h('label',null,'New password',p1),h('label',null,'New password again',p2),err,h('div',{class:'acts'},h('button',{class:'primary',type:'button',text:'Save password',onclick:function(){
@@ -666,6 +669,45 @@ function drawPeople(body,opt){
  var list=h('div');arr.forEach(function(o){list.append(h('div',{class:'li'+(opt.hl===o.id?' new':'')},h('div',null,h('b',{text:o.p.name}),h('small',{text:[o.p.role,o.p.office,o.p.group,(o.p.fte!=null&&+o.p.fte!==1)?Math.round(o.p.fte*40)+' h week':''].filter(Boolean).join(' · ')})),!isAdmin?null:h('button',{type:'button',text:'Edit',onclick:function(){drawer.opt={edit:o.id};drawDrawer()}})))});
  body.append(list.childNodes.length?list:h('div',{class:'hint',text:'No people yet.'}))}
 function saveHol(items,msg){var prev=holidays;holidays=items;buildHol();schedule();put('meta/holidays',{items:items}).then(function(){say(msg,function(){holidays=prev;buildHol();schedule();put('meta/holidays',{items:prev}).catch(fail);if(drawer)drawDrawer()})},function(e){holidays=prev;buildHol();fail(e)});if(drawer)drawDrawer()}
+// Sign-ins (admins): who can use the planner and what they can do. Invitations, roles, email changes, password resets.
+var ROLE_TXT={admin:'Admin',lead:'Lead',viewer:'View only'};
+function rpcMsg(e){var m=(e&&e.message)||'';return /already has a sign-in/.test(m)?'That email already has a sign-in.':/already in use/.test(m)?'That email is already in use.':/not an email/.test(m)?'Enter a full email address.':/own role/.test(m)?'You can’t change your own role.':/own sign-in/.test(m)?'You can’t remove your own sign-in.':/domains/.test(m)?'Enter both domains, e.g. dbmvircon.com.':e&&e.code==='42501'?'Only admins can manage sign-ins.':'That didn’t save. Try again.'}
+function signRpc(name,args,done,errEl){return SB.rpc(name,args).then(function(r){if(r.error){if(errEl)errEl.textContent=rpcMsg(r.error);else say(rpcMsg(r.error));return}if(done)done(r.data)},function(){var m='That didn’t save. Check your connection and try again.';if(errEl)errEl.textContent=m;else say(m)})}
+function drawSignins(body,opt){opt=opt||{};
+ var link=location.origin+location.pathname+'?setup';
+ body.append(h('div',{class:'hint',text:'Admin: everything, including Report, Pipeline and Profit and loss (rates only for admins switched on there). Lead: books people, adds leave and jobs. View only: sees the Schedule and Leave calendar, changes nothing.'}));
+ var em=h('input',{id:'siE',type:'email',placeholder:'first.last@company.com'}),nm=h('input',{id:'siN',placeholder:'Full name'}),
+  rl=h('select',{id:'siR'},['lead','viewer','admin'].map(function(r){return h('option',{value:r,text:ROLE_TXT[r]})})),err=h('div',{class:'err'});
+ [em,nm].forEach(function(x){x.addEventListener('input',function(){err.textContent=''})});
+ body.append(h('div',{class:'card'},h('h2',{text:'Invite someone'}),h('label',null,'Work email',em),h('div',{class:'two'},h('label',null,'Name',nm),h('label',null,'Can',rl)),err,
+  h('div',{class:'acts'},h('button',{type:'button',text:'Copy set-up link',onclick:function(){try{navigator.clipboard.writeText(link).then(function(){say('Set-up link copied: '+link)},function(){say('Set-up link: '+link)})}catch(e){say('Set-up link: '+link)}}}),
+   h('button',{class:'primary',type:'button',id:'siAdd',text:'Invite',onclick:function(){var e=em.value.trim(),n=nm.value.trim();if(!e){err.textContent='Enter their work email.';em.focus();return}if(!n){err.textContent='Enter their name.';nm.focus();return}
+    signRpc('invite_signin',{p_email:e,p_name:n,p_role:rl.value},function(){say(n+' invited. Send them the set-up link; they use '+e.toLowerCase()+'.');drawer.opt={hl:e.toLowerCase()};drawDrawer()},err)}})),
+  h('div',{class:'hint',style:'margin-top:6px',text:'No email is sent. Send them the set-up link; they choose a password with the email you entered here.'})));
+ var list=h('div',null,h('div',{class:'hint',text:'Loading sign-ins…'}));body.append(list);
+ var dm=h('div',{class:'card'});body.append(dm);
+ SB.rpc('signins').then(function(r){list.textContent='';if(r.error){list.append(h('div',{class:'err',text:rpcMsg(r.error)}));return}var rows=r.data||[];
+  var on=rows.filter(function(x){return x.signed_up}),wait=rows.filter(function(x){return !x.signed_up});
+  list.append(h('h2',{text:on.length+' signed up'+(wait.length?', '+wait.length+' invited and not set up yet':''),style:'font-size:14px;margin:12px 0 4px'}));
+  rows.sort(function(a,b){return (a.signed_up?0:1)-(b.signed_up?0:1)||String(a.name||a.email).localeCompare(String(b.name||b.email))});
+  rows.forEach(function(x){var self=x.user_id===uid,r2=h('select',{'aria-label':'Role for '+(x.name||x.email),disabled:self?'':null},['admin','lead','viewer'].map(function(k){return h('option',{value:k,text:ROLE_TXT[k]})}));r2.value=x.role;if(self)r2.title='You can’t change your own role';
+   r2.onchange=function(){var v=r2.value;signRpc('set_signin_role',{p_email:x.email,p_role:v},function(){x.role=v;say((x.name||x.email)+' is now '+ROLE_TXT[v])});};
+   var st=x.signed_up?(x.last_sign_in?'Last signed in '+fmtY(x.last_sign_in.slice(0,10)):'Signed up'):'Invited'+(x.invited_at?' '+fmtY(x.invited_at.slice(0,10)):'')+', not set up yet';
+   var box=h('div',{class:'li'+(opt.hl===x.email?' new':''),data:{email:x.email}}),ed=h('div',{class:'si-ed',hidden:''}),ne=h('input',{type:'email',value:x.email,'aria-label':'New email for '+(x.name||x.email)}),e2=h('div',{class:'err'});
+   ed.append(h('label',null,'New email',ne),e2,h('div',{class:'acts'},h('button',{type:'button',text:'Cancel',onclick:function(){ed.hidden=true}}),h('button',{class:'primary',type:'button',text:'Save email',onclick:function(){signRpc('set_signin_email',{p_old:x.email,p_new:ne.value},function(){say((x.name||x.email)+' now signs in with '+ne.value.trim().toLowerCase()+'. Their password stays the same.');drawer.opt={hl:ne.value.trim().toLowerCase()};drawDrawer()},e2)}})));
+   function confirm2(btn,label,go){var armed=false;btn.onclick=function(){if(!armed){armed=true;btn.textContent=label;btn.classList.add('danger');setTimeout(function(){if(armed){armed=false;btn.textContent=btn.dataset.t;btn.classList.remove('danger')}},4000);return}armed=false;go()};btn.dataset.t=btn.textContent;return btn}
+   var acts=h('div',{class:'acts',style:'margin-top:4px;justify-content:flex-start;flex-wrap:wrap'},h('button',{type:'button',class:'quiet',text:'Change email',onclick:function(){ed.hidden=!ed.hidden;if(!ed.hidden)ne.focus()}}),
+    self||!x.signed_up?null:confirm2(h('button',{type:'button',class:'quiet',text:'Reset password'}),'Click again to reset',function(){signRpc('remove_signin',{p_email:x.email,keep_invite:true},function(){say((x.name||x.email)+' can now set up their account again with '+x.email+'.');drawDrawer()})}),
+    self?null:confirm2(h('button',{type:'button',class:'quiet',text:x.signed_up?'Remove access':'Cancel invite'}),'Click again to remove',function(){signRpc('remove_signin',{p_email:x.email,keep_invite:false},function(){say((x.name||x.email)+' removed from the planner.');drawDrawer()})}));
+   box.append(h('div',{style:'flex:1;min-width:0'},h('b',{text:(x.name||x.email)+(self?' (you)':'')}),h('small',{text:x.email+' · '+st}),acts,ed),r2);list.append(box)});
+  // company email change
+  var doms={};rows.forEach(function(x){var d=String(x.email).split('@')[1];if(d)doms[d]=(doms[d]||0)+1});var top=Object.keys(doms).sort(function(a,b){return doms[b]-doms[a]})[0]||'';
+  var f=h('input',{id:'siDf',value:top,placeholder:'dbmvircon.com'}),t=h('input',{id:'siDt',placeholder:'new company domain'}),e3=h('div',{class:'err'}),cnt=h('div',{class:'hint'});
+  function upd(){var d=f.value.trim().replace(/^@/,'').toLowerCase();cnt.textContent=d?(doms[d]||0)+' sign-ins and invitations use @'+d+'.':''}f.addEventListener('input',upd);upd();
+  dm.append(h('h2',{text:'Change everyone’s email domain'}),h('div',{class:'hint',text:'For a company email change. Moves first.last@old to first.last@new for every sign-in and invitation. Passwords, roles and history stay the same and no email is sent. Fix anyone whose new address differs with Change email.'}),
+   h('div',{class:'two'},h('label',null,'From',f),h('label',null,'To',t)),cnt,e3,h('div',{class:'acts'},confirm0(h('button',{class:'primary',type:'button',id:'siDgo',text:'Change domain'}),function(){var a=f.value.trim(),b=t.value.trim();if(!a||!b){e3.textContent='Enter both domains, e.g. dbmvircon.com.';return false}e3.textContent='';return true},function(){signRpc('change_signin_domain',{p_from:f.value,p_to:t.value},function(n){say((n||0)+' sign-ins and invitations moved to @'+t.value.trim().replace(/^@/,'').toLowerCase()+'. Tell people to sign in with their new email.');drawDrawer()},e3)})))
+  function confirm0(btn,check,go){var armed=false,t0=btn.textContent;btn.onclick=function(){if(!check())return;if(!armed){armed=true;btn.textContent='Click again to change every email';btn.classList.add('danger');setTimeout(function(){armed=false;btn.textContent=t0;btn.classList.remove('danger')},5000);return}armed=false;btn.textContent=t0;btn.classList.remove('danger');go()};return btn}
+ },function(){list.textContent='';list.append(h('div',{class:'err',text:'Sign-ins couldn’t be loaded. Check your connection.'}))})}
 function drawHolidays(body){
  body.append(h('div',{class:'hint',text:'Holidays are set per office. Each one takes 8 hours off that week for everyone in that office. Job hours and utilisation adjust automatically.'}));
  if(!isAdmin)body.append(h('div',{class:'hint',text:'Only an admin can add or remove holidays.'}));
@@ -689,6 +731,7 @@ document.getElementById('fText').oninput=function(ev){fText=ev.target.value;clos
 document.getElementById('oProj').onclick=function(){drawer&&drawer.tab==='projects'?closeDrawer():openDrawer('projects')};
 document.getElementById('oPeople').onclick=function(){drawer&&drawer.tab==='people'?closeDrawer():openDrawer('people')};
 document.getElementById('oHol').onclick=function(){drawer&&drawer.tab==='holidays'?closeDrawer():openDrawer('holidays')};
+document.getElementById('oSign').onclick=function(){drawer&&drawer.tab==='signins'?closeDrawer():openDrawer('signins')};
 acctB.onclick=function(){drawer&&drawer.tab==='account'?closeDrawer():openDrawer('account')};
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(!pop.hidden)closePop();else if(drawer)closeDrawer()}if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&undoFn&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){ev.preventDefault();var f=undoFn;undoFn=null;toast.hidden=true;f()}});
 document.addEventListener('pointerdown',function(ev){if(!pop.hidden&&!pop.contains(ev.target)&&!sc.contains(ev.target))closePop()});
@@ -1302,7 +1345,7 @@ document.getElementById('gateF').addEventListener('submit',function(ev){if(!sign
  if(!em||!pw){giErr.textContent='Enter your email and a password.';return}if(pw.length<10){giErr.textContent='Use at least 10 characters for the password.';return}if(pw!==giP2.value){giErr.textContent="The two passwords don't match.";return}
  giB.disabled=true;giErr.textContent='';
  SB.auth.signUp({email:em,password:pw}).then(function(r){giB.disabled=false;
-  if(r.error){var m=r.error.message||'';giErr.textContent=/invited|database error/i.test(m)?"That email hasn't been invited to the planner. Ask Greg to add you.":/registered|exists/i.test(m)?'That email already has an account. Choose "I already have an account" and sign in.':/password/i.test(m)?'Choose a longer or less common password.':'Setting up the account failed. Try again.';return}
+  if(r.error){var m=r.error.message||'';giErr.textContent=/invited|database error/i.test(m)?"That email hasn't been invited to the planner. Ask your lead or an admin to add you.":/registered|exists/i.test(m)?'That email already has an account. Choose "I already have an account" and sign in.':/password/i.test(m)?'Choose a longer or less common password.':'Setting up the account failed. Try again.';return}
   if(r.data&&r.data.session){giP.value='';giP2.value='';setMode(false);start(r.data.session);return}
   if(r.data&&r.data.user&&!(r.data.user.identities||[]).length){giErr.textContent='That email already has an account. Choose "I already have an account" and sign in.';return}
   giErr.textContent='Check your email to confirm the account, then sign in.'},function(){giB.disabled=false;giErr.textContent='Setting up the account failed. Check your connection and try again.'})},true);
@@ -1311,8 +1354,8 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
  SB.auth.signInWithPassword({email:em,password:pw}).then(function(r){giB.disabled=false;if(r.error||!r.data||!r.data.session){giErr.textContent=r.error&&/invalid|credentials/i.test(r.error.message||'')?"That email and password don't match.":down;return}giP.value='';start(r.data.session)},function(){giB.disabled=false;giErr.textContent=down})});
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
-  if(!u){me=false;readOnly=true;isAdmin=false;canRates=false;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oPP').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;document.getElementById('oPP').hidden=!isAdmin;if(!isAdmin&&ppOn)setView('sched');checkRates();if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
+  if(!u){me=false;readOnly=true;isAdmin=false;canRates=false;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oPP').hidden=true;document.getElementById('oSign').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;document.getElementById('oPP').hidden=!isAdmin;document.getElementById('oSign').hidden=!isAdmin;if(!isAdmin&&drawer&&drawer.tab==='signins')closeDrawer();if(!isAdmin&&ppOn)setView('sched');checkRates();if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;

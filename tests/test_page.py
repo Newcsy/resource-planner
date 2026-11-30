@@ -400,6 +400,8 @@ def main():
         rev0 = pg.locator('#plv .rp-k .tile').first.locator('b').inner_text()
         check('profit and loss: revenue from booked hours', rev0.startswith('$') and rev0 != '$0', True)
         pg.locator('#plv details[data-k="pl-ppl"] summary').click() if pg.locator('#plv details[data-k="pl-ppl"]:not([open])').count() else None
+        check('profit and loss: rates locked until Edit', pg.locator('#plv input[aria-label="Sell rate for Tom Okafor"]').count(), 0)
+        pg.click('#plEdit')
         pg.fill('#plv input[aria-label="Sell rate for Tom Okafor"]', '170'); pg.dispatch_event('#plv input[aria-label="Sell rate for Tom Okafor"]', 'change')
         pg.wait_for_timeout(150)
         r = last('person_rates')['rows'][0]

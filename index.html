@@ -183,6 +183,16 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .la-ch svg{display:block;width:100%;height:auto}.la-ch text{fill:var(--muted);font-size:11px;font-family:var(--ui)}
 .la-tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;z-index:2}
 .la-h{font:600 13.5px/1.2 var(--cond);margin:12px 0 6px}
+.rp-k{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:10px}.rp-k .tile{background:var(--panel);padding:10px 14px}.rp-k .tile b{font-size:26px}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;margin:-14px -16px;padding:14px 16px;border-radius:10px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.fold[open]>summary::before{transform:rotate(45deg)}
+details.fold[open]>summary{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+details.fold>summary:hover{background:var(--bg)}
+details.fold .ft{font:600 16px/1.2 var(--cond)}
+details.fold[open]>summary+*{margin-top:12px}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line-soft);color:var(--muted)}.badge.crit{background:var(--crit-bg);color:var(--crit)}.badge.warn{background:var(--warn-bg);color:var(--warn)}
 .rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
 #oAcct{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #oAcct[hidden]{display:none}
@@ -203,7 +213,7 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
   <select id="fOffice" aria-label="Filter by office"><option value="">All offices</option></select>
   <input id="fText" type="search" placeholder="Find a person or job" aria-label="Find a person or job" style="width:180px">
   <div class="spacer"></div>
-  <button id="oLeave" hidden>Add leave</button><button id="oLv" aria-pressed="false">Leave calendar</button><button id="oRep" aria-pressed="false">Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
+  <button id="oLeave" hidden>Add leave</button><button id="oLv" aria-pressed="false">Leave calendar</button><button id="oRep" aria-pressed="false" hidden>Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
   <button id="oAcct" hidden></button>
 </header>
 <div id="note" class="note" hidden></div>
@@ -785,13 +795,19 @@ function lookAhead(){var R=repModel(WEEKS-BACK),lv=laSeries(R,laPeriod),sec=h('s
  return sec}
 var MODES=[['weighted','Weighted'],['full','Full hours'],['confirmed','Booked only']];
 var MODE_NOTE={weighted:'Booked and pencilled work, plus the pipeline: jobs at 60% or more in full for the next 8 weeks, then every job at its win chance.',full:'Booked and pencilled work, plus every pipeline job that is switched on, at full hours.',confirmed:'Confirmed bookings only. No pencilled work, no pipeline.'};
-function drawReport(){var el=document.getElementById('rep');if(!repOn){el.hidden=true;return}
+// Report sections fold open and shut; each one's state is remembered on this computer.
+var repFold={};try{repFold=JSON.parse(localStorage.getItem('planner-fold')||'{}')||{}}catch(e){}
+function fold(sec,key,def,badge,bcls){var h3=sec.querySelector('h3'),d=h('details',{class:'rp-s fold',data:{k:key}});d.open=key in repFold?!!repFold[key]:def;
+ d.append(h('summary',null,h('span',{class:'ft',text:h3?h3.textContent:key}),badge!=null&&badge!==''?h('span',{class:'badge'+(bcls?' '+bcls:''),text:String(badge)}):null));if(h3)h3.remove();
+ while(sec.firstChild)d.append(sec.firstChild);d.addEventListener('toggle',function(){repFold[key]=d.open;try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}});return d}
+function foldAll(open){[].forEach.call(document.querySelectorAll('#rep details.fold'),function(d){d.open=open;repFold[d.dataset.k]=open});try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}}
+function drawReport(){var el=document.getElementById('rep');if(!repOn||!isAdmin){el.hidden=true;return}
  var keep=el.scrollTop,R=repModel(),mode=repMode,H=R.H,mm=months(R),wk=[],i;for(i=0;i<12;i++)wk.push({t:fmt(R.ws[i]),ix:[i]});var mc=mm.map(function(m){return{t:mLabel(m.k),ix:m.ix}});
  el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
- el.append(h('div',{class:'rp-h'},h('h2',{text:'Utilisation, hiring and risks'}),h('div',{class:'grp'},h('span',null,'Pipeline'),MODES.map(function(o){return h('button',{type:'button','aria-pressed':String(mode===o[0]),text:o[1],onclick:function(){repMode=o[0];drawReport()}})})),h('button',{type:'button',text:'Download for Excel',onclick:function(){download(repModel(),mc)}})),
+ el.append(h('div',{class:'rp-h'},h('h2',{text:'Utilisation, hiring and risks'}),h('div',{class:'grp'},h('span',null,'Pipeline'),MODES.map(function(o){return h('button',{type:'button','aria-pressed':String(mode===o[0]),text:o[1],onclick:function(){repMode=o[0];drawReport()}})})),h('button',{type:'button',text:'Open all',onclick:function(){foldAll(true)}}),h('button',{type:'button',text:'Close all',onclick:function(){foldAll(false)}}),h('button',{type:'button',text:'Download for Excel',onclick:function(){download(repModel(),mc)}})),
   h('p',{class:'hint',text:MODE_NOTE[mode]+' Utilisation is hours of work over available hours, after leave and public holidays. Target: 85% to 105%, Chennai '+Math.round(band(CH)[0]*100)+'% to '+Math.round(band(CH)[1]*100)+'%.'}));
  // hiring
- var hr=hiring(R),hs=h('section',{class:'rp-s'},h('h3',{text:'Hiring requirements (fixed basis: not changed by the Pipeline buttons above)'}),h('p',{text:'Hire: short by '+H.short_fte+' FTE or more for '+H.min_weeks+' weeks running on booked work plus jobs at '+Math.round(H.firm_win*100)+'% or more. Watch: the same, but only once the rest of the pipeline is weighted in. Cover: shorter gaps for casuals, subconsultants or offshore. Spare: under target for '+H.spare_weeks+' weeks or more in the next '+H.spare_horizon+'. People to hire is the average shortfall over those weeks, rounded up to whole people. Start recruiting by allows '+H.lead_weeks+' weeks. Chennai counts as short above '+Math.round(band(CH)[1]*100)+'% and is never used to cover a Perth gap.'}));
+ var hr=hiring(R),hs=h('section',{class:'rp-s'},h('h3',{text:'Hiring requirements'}),h('p',{text:'Fixed basis, not changed by the Pipeline buttons. Hire: short by '+H.short_fte+' FTE or more for '+H.min_weeks+' weeks running on booked work plus jobs at '+Math.round(H.firm_win*100)+'% or more. Watch: the same, but only once the rest of the pipeline is weighted in. Cover: shorter gaps for casuals, subconsultants or offshore. Spare: under target for '+H.spare_weeks+' weeks or more in the next '+H.spare_horizon+'. People to hire is the average shortfall over those weeks, rounded up to whole people. Start recruiting by allows '+H.lead_weeks+' weeks. Chennai counts as short above '+Math.round(band(CH)[1]*100)+'% and is never used to cover a Perth gap.'}));
  var anyHire=hr.some(function(x){return x.flag==='Hire'});
  if(!hr.length)hs.append(h('div',{class:'hint',text:'No group is short or spare on these rules.'}));
  else if(!anyHire)hs.append(h('div',{class:'hint',text:'No Hire flag at the moment, so there is no recruiting date. Watch rows become Hire when their jobs reach '+Math.round(H.firm_win*100)+'%.'}));
@@ -818,7 +834,13 @@ function drawReport(){var el=document.getElementById('rep');if(!repOn){el.hidden
   pt.append(h('tr',null,h('td',null,nm),h('td',{class:'l',text:r.p.office+' · '+r.p.group}),ov?cell('overhead'):isFinite(r.u12)?cell(pct(r.u12),uclass(r.u12,r.p.group)):cell('–'),ov?cell(''):isFinite(r.uy)?cell(pct(r.uy),uclass(r.uy,r.p.group)):cell('–'),cell(Math.round(r.free)+' h'),cell(r.over?String(r.over):''),cell(days(r.paid)),cell(r.unpaid?days(r.unpaid):''),cell(days(r.taken))))});
  var pp=h('section',{class:'rp-s'},h('h3',{text:'People'}),h('p',{text:'Click a name for their month-by-month figures. Utilisation is confirmed job hours over available hours. Leave is for '+yr+' and includes leave booked ahead.'}),
   h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'Person'}),h('th',{class:'l',text:'Office and group'}),h('th',{text:'Util. next 12 wk'}),h('th',{text:'Util. '+yr}),h('th',{text:'Free next 12 wk'}),h('th',{text:'Over-booked wk'}),h('th',{text:'Paid leave '+yr}),h('th',{text:'Unpaid leave'}),h('th',{text:'Leave taken to date'}))),pt)));
- el.append(hs,lookAhead(),h('div',{class:'rp-grid'},rs,ws),us,ss,pp,ps);el.scrollTop=keep}
+ // headline figures for the design groups (Chennai shown on its own)
+ var DG=R.G.filter(function(g){return g!==CH}),uAt=function(gs,a,b){var d=0,av=0;gs.forEach(function(g){for(var k=a;k<b&&k<R.N;k++){d+=R.dem(g,k,mode);av+=R.M[g].avail[k]}});return av>0?d/av:NaN};
+ var u4=uAt(DG,0,4),u12=uAt(DG,0,12),uc=R.M[CH]?uAt([CH],0,12):NaN,nHire=hr.filter(function(x){return x.flag==='Hire'}).length,nWatch=hr.filter(function(x){return x.flag==='Watch'}).length,nRisk=rk.reduce(function(a,x){return a+x.d.length},0);
+ function kt(lbl,val,sub,cls){return h('div',{class:'tile'},h('small',{text:lbl}),h('b',{class:cls||null,text:val}),sub?h('small',{text:sub}):null)}
+ var tiles=h('div',{class:'tiles rp-k'},kt('Design utilisation, next 4 weeks',isFinite(u4)?pct(u4):'–','target 85–105%',isFinite(u4)?uclass(u4,'Design'):null),kt('Design utilisation, next 12 weeks',isFinite(u12)?pct(u12):'–','target 85–105%',isFinite(u12)?uclass(u12,'Design'):null),
+  kt('Chennai, next 12 weeks',isFinite(uc)?pct(uc):'–','target 50–75%',isFinite(uc)?uclass(uc,CH):null),kt('Hiring',nHire?nHire+' to hire':'None to hire',nWatch?nWatch+' to watch':'nothing to watch',nHire?'crit':null),kt('Risks',String(nRisk),'items, at the bottom',null));
+ el.append(tiles,fold(ws,'wk',true),fold(hs,'hire',true,nHire?nHire+' hire':hr.length?hr.length+' flags':'',nHire?'crit':''),fold(lookAhead(),'la',false),fold(us,'mo',false),fold(ss,'spare',false),fold(pp,'ppl',false),fold(ps,'pipe',false),fold(rs,'risk',false,nRisk||'',nRisk?'warn':''));el.scrollTop=keep}
 // Excel export: a real .xlsx with numbers, loaded on first use.
 function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise(function(res,rej){var sc2=document.createElement('script');sc2.src='vendor/xlsx-0.18.5.full.min.js';sc2.onload=function(){res(window.XLSX)};sc2.onerror=rej;document.head.append(sc2)})}
 function mLong(k){return MON[+k.slice(5,7)-1]+' '+k.slice(0,4)}
@@ -927,7 +949,7 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
   if(!u){me=false;readOnly=true;acctB.textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');acctB.textContent=me.name;acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;setStatus();schedule();
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');acctB.textContent=me.name;acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;

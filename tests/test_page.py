@@ -345,9 +345,18 @@ def main():
         pg.click('#oLv')
         check('leave calendar: closes', pg.locator('#lvv').is_visible(), False)
 
-        # --- report
+        # --- report: admins only
+        check('report: hidden from leads', pg.locator('#oRep').is_visible(), False)
+        sign_out()
+        sign_in('admin@example.test')
+        pg.wait_for_selector('.row.person .b')
+        pg.evaluate("localStorage.removeItem('planner-fold')")
         pg.click('#oRep')
         pg.wait_for_selector('#rep:not([hidden]) .rp-s')
+        check('report: opens with headline figures and the weekly table first', [pg.locator('#rep .rp-k .tile').count(), pg.locator('#rep details.fold summary').first.inner_text()], [5, 'Utilisation by week, next 12 weeks'])
+        check('report: risks last and folded', [pg.locator('#rep details.fold').last.get_attribute('data-k'), pg.locator('#rep details.fold').last.get_attribute('open')], ['risk', None])
+        pg.locator('#rep button', has_text='Open all').click()
+        check('report: open all', pg.locator('#rep details.fold:not([open])').count(), 0)
         text = pg.inner_text('#rep')
         check('report: has every section', all(x in text for x in ['Hiring requirements', 'Risks', 'Utilisation by month', 'Spare people by month', 'Utilisation by week', 'Pipeline jobs']), True)
         flags = pg.locator('#rep .flag').all_inner_texts()

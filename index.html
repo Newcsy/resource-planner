@@ -149,10 +149,12 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .lc td.nm,.lc th.nm{position:sticky;left:0;background:var(--panel);text-align:left;padding:0 10px;min-width:190px;white-space:nowrap;z-index:1;border-right:1px solid var(--line)}
 .lc th.nm{z-index:3}
 .lc tr.of td{background:var(--gh);font:600 12.5px/1.2 var(--cond);text-align:left;padding:4px 10px}
-.lc td.lp{background:#c9d8ee;color:#1d3d6b;font-weight:600} .lc td.lp.full{background:#6f97cf;color:#fff}
-.lc td.lu{background:#f3d3b8;color:#7a3e10;font-weight:600} .lc td.lu.full{background:#d88a4f;color:#fff}
+.lc td.lp{background:#6f97cf} .lc td.lp.part{background:#c9d8ee}
+.lc td.lu{background:#d88a4f} .lc td.lu.part{background:#f3d3b8}
+.lc.day td:not(.nm){min-width:15px;width:15px;border-right:0}.lc.day th.wk{border-left:1px solid var(--line);text-align:left;padding-left:3px;min-width:0}.lc.day td.mon{border-left:1px solid var(--line)}.lc.day th.wk.now{color:var(--accent);font-weight:700}
+.lc thead tr:nth-child(2) th{top:25px}
 .lc td.ph{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 5px)}
-.lc td.now{box-shadow:inset 2px 0 0 var(--accent)}
+.lc td.now{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}
 .wkoff{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .wkoff>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel)}
 .wkoff b{display:block;font-size:13px;margin-bottom:4px}.wkoff ul{margin:0;padding-left:16px;font-size:12.5px}.wkoff li{margin:2px 0}.wkoff .none{color:var(--muted);font-size:12.5px}
@@ -836,50 +838,55 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
 
 // ---------------------------------------------------------------- leave calendar: who is off, by name
 var lvOn=false,lvYear=null,lvType='all';
-function leaveByWeek(pid){var m={},p=people.get(pid)||{},f8=full(p)/5,day={};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
+// Leave a person has each working day, paid and unpaid. Leave on a public holiday counts as the holiday, and no day counts for more than a full day.
+function leaveByDay(pid){var p=people.get(pid)||{},f8=full(p)/5,day={};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
  for(var t=parse(b.s),e=parse(b.e);t<=e;t+=DAY){var wd=new Date(t).getUTCDay();if(wd===0||wd===6)continue;var ds=iso(t),o=day[ds]||(day[ds]={paid:0,unpaid:0});if(un)o.unpaid+=+b.h;else o.paid+=+b.h}});
- // leave on a public holiday counts as the holiday, and no day counts for more than a full day
- Object.keys(day).forEach(function(ds){var o=day[ds],cap=holD.has(p.office+'|'+ds)?0:f8,t=o.paid+o.unpaid,s=t>cap?(t?cap/t:0):1,w=monday(ds),x=m[w]||(m[w]={paid:0,unpaid:0});x.paid+=o.paid*s;x.unpaid+=o.unpaid*s});return m}
+ Object.keys(day).forEach(function(ds){var o=day[ds],cap=holD.has(p.office+'|'+ds)?0:f8,t=o.paid+o.unpaid,s=t>cap?(t?cap/t:0):1;o.paid*=s;o.unpaid*=s;o.full=cap>0&&t>=cap-0.01;if(o.paid+o.unpaid<=0)delete day[ds]});return day}
+function leaveByWeek(pid,byDay){var m={},day=byDay||leaveByDay(pid);Object.keys(day).forEach(function(ds){var o=day[ds],w=monday(ds),x=m[w]||(m[w]={paid:0,unpaid:0});x.paid+=o.paid;x.unpaid+=o.unpaid});return m}
+function officeRank(o){var i=OFFICES.indexOf(o);return i<0?OFFICES.length:i}
 function drawLeaveCal(){var el=document.getElementById('lvv');if(!lvOn){el.hidden=true;return}
  var keepT=el.scrollTop,keepL=(el.querySelector('.rp-w.cal')||{}).scrollLeft||0,yr=lvYear||+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',today=todayIso();
  var w0=monday(Y0);if(w0<Y0)w0=addW(w0,1);var ws=[];for(var w=w0;w<=Y1;w=addW(w,1))ws.push(w);
- var ppl=[];people.forEach(function(p,id){if(!p.archived&&(!fOffice||p.office===fOffice))ppl.push({id:id,p:p,lv:leaveByWeek(id)})});
- ppl.sort(function(a,b){return String(a.p.office).localeCompare(String(b.p.office))||String(a.p.name).localeCompare(String(b.p.name))});
+ var ppl=[];people.forEach(function(p,id){if(!p.archived&&(!fOffice||p.office===fOffice))var ld=leaveByDay(id);ppl.push({id:id,p:p,ld:ld,lv:leaveByWeek(id,ld)})});
+ ppl.sort(function(a,b){return officeRank(a.p.office)-officeRank(b.p.office)||String(a.p.name).localeCompare(String(b.p.name))});
  function hrs(x){if(!x)return 0;return lvType==='paid'?x.paid:lvType==='unpaid'?x.unpaid:x.paid+x.unpaid}
  el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
  el.append(h('div',{class:'rp-h'},h('h2',{text:'Leave calendar'}),
-  h('div',{class:'grp'},h('button',{type:'button','aria-label':'Previous year',text:'◀',onclick:function(){lvYear=yr-1;drawLeaveCal()}}),h('b',{text:String(yr),style:'padding:0 8px'}),h('button',{type:'button','aria-label':'Next year',text:'▶',onclick:function(){lvYear=yr+1;drawLeaveCal()}})),
+  h('div',{class:'grp'},h('button',{type:'button','aria-pressed':String(!lvYear),text:'Next 12 months',onclick:function(){lvYear=null;drawLeaveCal()}}),h('button',{type:'button','aria-label':'Previous year',text:'◀',onclick:function(){lvYear=yr-1;drawLeaveCal()}}),h('b',{text:String(yr),style:'padding:0 8px'}),h('button',{type:'button','aria-label':'Next year',text:'▶',onclick:function(){lvYear=yr+1;drawLeaveCal()}})),
   h('div',{class:'grp'},h('span',null,'Show'),[['all','All leave'],['paid','Paid'],['unpaid','Unpaid']].map(function(o){return h('button',{type:'button','aria-pressed':String(lvType===o[0]),text:o[1],onclick:function(){lvType=o[0];drawLeaveCal()}})})),
   readOnly?null:h('button',{type:'button',class:'primary',text:'Add leave',onclick:function(){openDrawer('leave')}}),
   h('button',{type:'button',text:'Download for Excel',onclick:function(){leaveXlsx(yr,ws,ppl)}})),
-  h('p',{class:'hint',text:(fOffice?fOffice+' only (office filter is on). ':'')+'Leave is entered as hours off in a week, so it shows by week. Public holidays are per office and shown hatched.'}));
+  h('p',{class:'hint',text:(fOffice?fOffice+' only (office filter is on). ':'')+'Each column is a working day. Blue is paid leave, orange unpaid; paler for part of a day. Hatched days are public holidays for that office. Click a name for their full figures.'}));
  // who is off in the next 8 weeks
  var wk=h('div',{class:'wkoff'});for(var i=0;i<8;i++){var w=addW(THIS,i),items=[];
-  ppl.forEach(function(x){var v=x.lv[w];if(!v)return;var t=hrs(v);if(t>0)items.push([x.p.name+' ('+x.p.office+')',t,v.unpaid&&lvType!=='paid'?(v.paid?'paid and unpaid':'unpaid'):'paid'])});
+  ppl.forEach(function(x){var v=x.lv[w];if(!v)return;var t=hrs(v);if(t>0)items.push([x.p.name+' ('+x.p.office+')',t,officeRank(x.p.office),v.unpaid&&lvType!=='paid'?(v.paid?'paid and unpaid':'unpaid'):'paid'])});
   var hols=[];OFFICES.forEach(function(o){if(fOffice&&o!==fOffice)return;var ho=holH.get(o+'|'+w);if(ho)hols.push(o+': '+ho.names.join(', '))});
-  items.sort(function(a,b){return b[1]-a[1]});
-  wk.append(h('div',null,h('b',{text:'Week of '+fmtY(w)+(i===0?' (this week)':'')}),items.length?h('ul',null,items.map(function(it){return h('li',{text:it[0]+': '+days(it[1])+(it[2]!=='paid'?' '+it[2]:'')})})):h('div',{class:'none',text:'Nobody on leave'}),hols.length?h('div',{class:'hint',style:'margin-top:4px',text:'Public holidays: '+hols.join('; ')}):null))}
- // calendar grid
- var head=h('tr',null,h('th',{class:'nm',text:'Person'})),mrow=h('tr',null,h('th',{class:'nm',text:''})),lastM='',span=null;
- ws.forEach(function(w){var mk=w.slice(0,7);if(mk!==lastM){span=h('th',{class:'mo',colspan:'1',text:MON[+mk.slice(5,7)-1]});mrow.append(span);lastM=mk}else span.setAttribute('colspan',String(+span.getAttribute('colspan')+1));head.append(h('th',{title:'Week of '+fmtY(w),text:String(+w.slice(8,10))}))});
- var tb=h('tbody'),office='';
- ppl.forEach(function(x){if(x.p.office!==office){office=x.p.office;tb.append(h('tr',{class:'of'},h('td',{colspan:String(ws.length+1),text:office})))}
+  items.sort(function(a,b){return a[2]-b[2]||b[1]-a[1]});
+  wk.append(h('div',null,h('b',{text:'Week of '+fmtY(w)+(i===0?' (this week)':'')}),items.length?h('ul',null,items.map(function(it){return h('li',{text:it[0]+': '+days(it[1])+(it[3]!=='paid'?' '+it[3]:'')})})):h('div',{class:'none',text:'Nobody on leave'}),hols.length?h('div',{class:'hint',style:'margin-top:4px',text:'Public holidays: '+hols.join('; ')}):null))}
+ // calendar grid: one column per working day
+ var roll=!lvYear,c0=Y0,c1=Y1;if(roll){var tdd=new Date(parse(today)),m0=tdd.getUTCMonth()-1,y0=tdd.getUTCFullYear();c0=iso(Date.UTC(y0,m0,1));c1=iso(Date.UTC(y0,m0+13,0))}
+ var dl=[];for(var t=parse(c0);t<=parse(c1);t+=DAY){var wd=new Date(t).getUTCDay();if(wd>0&&wd<6)dl.push(iso(t))}
+ var mrow=h('tr',null,h('th',{class:'nm',text:''})),wrow=h('tr',null,h('th',{class:'nm',text:'Person'})),lastM='',span=null,wspan=null,lastW='';
+ dl.forEach(function(ds){var mk=ds.slice(0,7),w=monday(ds);if(mk!==lastM){span=h('th',{class:'mo',colspan:'0',text:MON[+mk.slice(5,7)-1]+(mk.slice(5,7)==='01'||!lastM?' '+mk.slice(0,4):'')});mrow.append(span);lastM=mk}span.setAttribute('colspan',String(+span.getAttribute('colspan')+1));
+  if(w!==lastW){wspan=h('th',{class:'wk'+(w===THIS?' now':''),colspan:'0',title:'Week of '+fmtY(w),text:String(+w.slice(8,10))});wrow.append(wspan);lastW=w}wspan.setAttribute('colspan',String(+wspan.getAttribute('colspan')+1))});
+ var tb=h('tbody'),office='',WDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ ppl.forEach(function(x){if(x.p.office!==office){office=x.p.office;tb.append(h('tr',{class:'of'},h('td',{class:'nm',text:office}),h('td',{colspan:String(dl.length)})))}
   var tr=h('tr',null,h('td',{class:'nm'},h('button',{type:'button',class:'quiet',style:'padding:0;color:var(--ink);font-weight:500',text:x.p.name,onclick:function(){openDrawer('person',{p:x.id,y:yr})}})));
-  ws.forEach(function(w){var v=x.lv[w],t=hrs(v),f=full(x.p),ho=holH.get(x.p.office+'|'+w),cls=[];if(ho)cls.push('ph');if(w===THIS)cls.push('now');
-   if(t>0){var un=lvType==='unpaid'||(lvType==='all'&&v.unpaid>v.paid);cls.push(un?'lu':'lp');if(t>=f-(ho?Math.min(ho.h,40):0)-0.01)cls.push('full')}
-   var tip=x.p.name+', week of '+fmtY(w)+(t>0?': '+days(t)+' '+(lvType==='all'?(v.unpaid&&v.paid?'leave ('+days(v.paid)+' paid, '+days(v.unpaid)+' unpaid)':v.unpaid?'unpaid leave':'paid leave'):lvType+' leave'):'')+(ho?'. Public holiday: '+ho.names.join(', '):'');
-   tr.append(h('td',{class:cls.join(' ')||null,title:tip,text:t>0?String(Math.round(t/8*2)/2):''}))});
+  dl.forEach(function(ds){var v=x.ld[ds],t=hrs(v),hn=holD.get(x.p.office+'|'+ds),cls=[],d=new Date(parse(ds));if(d.getUTCDay()===1)cls.push('mon');if(ds===today)cls.push('now');if(hn)cls.push('ph');
+   if(t>0){var un=lvType==='unpaid'||(lvType==='all'&&v.unpaid>v.paid);cls.push(un?'lu':'lp');if(!v.full||t<full(x.p)/5-0.01)cls.push('part')}
+   var tip=x.p.name+', '+WDN[d.getUTCDay()]+' '+fmtY(ds)+(t>0?': '+hstr(Math.round(t*10)/10)+' h '+(lvType==='all'?(v.unpaid&&v.paid?'leave (paid and unpaid)':v.unpaid?'unpaid leave':'paid leave'):lvType+' leave'):'')+(hn?'. Public holiday: '+hn.join(', '):'');
+   tr.append(h('td',{class:cls.join(' ')||null,title:tip}))});
   tb.append(tr)});
- var cal=h('div',{class:'rp-w cal',style:'max-height:60vh;overflow:auto'},h('table',{class:'lc'},h('thead',null,mrow,head),tb));
+ var cal=h('div',{class:'rp-w cal',style:'max-height:62vh;overflow:auto'},h('table',{class:'lc day'},h('thead',null,mrow,wrow),tb));
  // summary per person
- var sb=h('tbody');ppl.forEach(function(x){var paid=0,un=0,paidT=0,unT=0,hol=0;ws.forEach(function(w){var v=x.lv[w];if(v){paid+=v.paid;un+=v.unpaid;if(w<=today){paidT+=v.paid;unT+=v.unpaid}}var ho=holH.get(x.p.office+'|'+w);if(ho)hol+=Math.min(ho.h,40)});
+ var sb=h('tbody');ppl.forEach(function(x){var paid=0,un=0,paidT=0,unT=0,hol=0;Object.keys(x.ld).forEach(function(ds){if(ds<Y0||ds>Y1)return;var v=x.ld[ds];paid+=v.paid;un+=v.unpaid;if(ds<=today){paidT+=v.paid;unT+=v.unpaid}});for(var tq=parse(Y0);tq<=parse(Y1);tq+=DAY){var dq=iso(tq);if(isWd(dq)&&holD.has(x.p.office+'|'+dq))hol+=full(x.p)/5}
   sb.append(h('tr',null,h('td',null,h('button',{type:'button',class:'quiet',style:'padding:0;text-align:left;color:var(--accent)',text:x.p.name,onclick:function(){openDrawer('person',{p:x.id,y:yr})}})),h('td',{class:'l',text:x.p.office}),
    cell(days(paidT)),cell(days(Math.max(0,paid-paidT))),cell(un?days(unT):''),cell(un&&un>unT?days(un-unT):''),cell(days(hol)),cell(days(paid+un+hol))))});
  var sum=h('section',{class:'rp-s'},h('h3',{text:'Leave by person, '+yr}),h('p',{text:'Taken is up to today. Booked is leave entered for later in the year. Days are 8 hours.'}),
   h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'Person'}),h('th',{class:'l',text:'Office'}),h('th',{text:'Paid taken'}),h('th',{text:'Paid booked'}),h('th',{text:'Unpaid taken'}),h('th',{text:'Unpaid booked'}),h('th',{text:'Public holidays'}),h('th',{text:'Total days off'}))),sb)));
- el.append(h('section',{class:'rp-s'},h('h3',{text:'Who is off, next 8 weeks'}),wk),h('section',{class:'rp-s'},h('h3',{text:'Calendar, '+yr+' (days off each week)'}),
-  h('p',{text:'Blue is paid leave, orange unpaid, darker for a whole week. Hatched weeks have a public holiday for that office. Click a name for their full figures.'}),cal),sum);
- el.scrollTop=keepT;var c2=el.querySelector('.rp-w.cal');if(c2){if(keepL)c2.scrollLeft=keepL;else{var nowTd=c2.querySelector('td.now');if(nowTd)c2.scrollLeft=Math.max(0,nowTd.offsetLeft-260)}}}
+ el.append(h('section',{class:'rp-s'},h('h3',{text:roll?'Calendar, '+MON[+c0.slice(5,7)-1]+' '+c0.slice(0,4)+' to '+MON[+c1.slice(5,7)-1]+' '+c1.slice(0,4):'Calendar, '+yr}),h('div',{class:'la-k'},h('span',null,h('em',{style:'background:#6f97cf'}),'Paid leave'),h('span',null,h('em',{style:'background:#d88a4f'}),'Unpaid leave'),h('span',null,h('em',{style:'background:#c9d8ee'}),'Part day'),h('span',null,h('em',{style:'background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 4px)'}),'Public holiday'),h('span',null,h('em',{style:'box-shadow:inset 2px 0 0 var(--accent)'}),'Today')),cal),
+  h('section',{class:'rp-s'},h('h3',{text:'Who is off, next 8 weeks'}),wk),sum);
+ el.scrollTop=keepT;var c2=el.querySelector('.rp-w.cal');if(c2){if(keepL)c2.scrollLeft=keepL;else{var nowTd=c2.querySelector('td.now')||c2.querySelector('th.wk.now');if(nowTd)c2.scrollLeft=Math.max(0,nowTd.offsetLeft-300)}}}
 function leaveXlsx(yr,ws,ppl){loadXlsx().then(function(X){var wb=X.utils.book_new(),rows=[['Person','Office','Group'].concat(ws.map(function(w){return fmtY(w)}))];
  ppl.forEach(function(x){rows.push([x.p.name,x.p.office,x.p.group].concat(ws.map(function(w){var v=x.lv[w];return v&&(v.paid+v.unpaid)?(v.paid+v.unpaid)/8:null})))});
  var s1=X.utils.aoa_to_sheet([['Leave calendar '+yr+' (days of leave each week, paid and unpaid)'],[]].concat(rows));X.utils.book_append_sheet(wb,s1,'Calendar');

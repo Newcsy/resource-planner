@@ -67,18 +67,21 @@ def main():
         def track(name):
             return pg.locator('.row.person', has_text=name).locator('.tr')
 
-        def col_x(n):
-            # Screen x of week column n (0 = first week on the grid), allowing for how far the grid is scrolled.
-            return pg.locator('#sc').bounding_box()['x'] + 250 + 80 * n + 20 - pg.evaluate("document.getElementById('sc').scrollLeft")
+        def col_x(n, d=0):
+            # Screen x of the middle of day d (0 = Monday) in week column n (0 = first week on the grid), at the middle zoom.
+            return pg.locator('#sc').bounding_box()['x'] + 250 + 140 * n + 26 * d + 13 - pg.evaluate("document.getElementById('sc').scrollLeft")
 
-        def drag_new(name, c0, c1):
+        def nbk(sel='.b'):
+            return pg.evaluate("s => new Set([...document.querySelectorAll(s)].map(e => e.dataset.id)).size", sel)
+
+        def drag_new(name, c0, c1, d0=0, d1=4):
             row = track(name)
             row.scroll_into_view_if_needed()
-            y = row.bounding_box()['y'] + 18
-            pg.mouse.move(col_x(c0), y)
+            y = row.bounding_box()['y'] + row.bounding_box()['height'] - 6
+            pg.mouse.move(col_x(c0, d0), y)
             pg.mouse.down()
-            pg.mouse.move(col_x(c0) + 40, y, steps=3)
-            pg.mouse.move(col_x(c1), y, steps=6)
+            pg.mouse.move(col_x(c0, d0) + 20, y, steps=3)
+            pg.mouse.move(col_x(c1, d1), y, steps=6)
             pg.mouse.up()
 
         # --- signed out
@@ -107,67 +110,86 @@ def main():
         pg.wait_for_function("document.getElementById('status').textContent === 'Live'")
         check('lead: status', status(), 'Live')
         check('lead: people shown', pg.locator('.row.person').count(), 7)
-        check('lead: bookings shown', pg.locator('.b').count(), 8)
+        check('lead: bookings shown', nbk(), 8)
         check('lead: name on the account button', pg.inner_text('#oAcct'), 'Lee Lead')
-        check('lead: pencilled booking is dashed', pg.locator('.b.pen').count(), 1)
-        check('lead: leave is hatched', pg.locator('.b.leave').count(), 1)
+        check('lead: pencilled booking is dashed', nbk('.b.pen'), 1)
+        check('lead: leave is hatched', nbk('.b.leave'), 1)
         util = pg.locator('.row.gh').first.locator('.u').all_inner_texts()
         check('utilisation row has a figure for every week', len(util) > 50 and all(x.endswith('%') for x in util), True)
+        check('header shows each day', pg.locator('.dn').count(), 64 * 5)
 
         drag_new('Mei Tanaka', 4, 7)
         pg.wait_for_selector('#pop:not([hidden])')
         check('drag opens the booking form', pg.inner_text('#popT'), 'Book Mei Tanaka')
-        check('form has the dragged weeks', [pg.input_value('#bkS'), pg.input_value('#bkE')], ['2026-11-30', '2026-12-21'])
+        check('form has the dragged days', [pg.input_value('#bkS'), pg.input_value('#bkE')], ['2026-11-30', '2026-12-25'])
+        check('form: a new booking fills the free hours of the day', pg.input_value('#bkH'), '8')
         pg.select_option('#bkJ', label='26-0001 North Plant Upgrade')
+        check('form: total of working days', pg.inner_text('#bkTot'), '19 working days × 8 h = 152 h')
         pg.click('#pop button.primary')
-        pg.wait_for_function("document.querySelectorAll('.b').length === 9")
+        pg.wait_for_function("new Set([...document.querySelectorAll('.b')].map(e => e.dataset.id)).size === 9")
         c = last('bookings')
         row = c['rows'][0]
         new_id = row.pop('id')
         check('booking saved with database column names', [c['op'], row],
-              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_week': '2026-11-30', 'end_week': '2026-12-21', 'hours': 40, 'pencilled': False}])
+              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_date': '2026-11-30', 'end_date': '2026-12-25', 'hours_day': 8, 'pencilled': False}])
         check('toast confirms', 'Booked' in pg.inner_text('#toast'), True)
+        check('bar breaks at weekends and Christmas Day', pg.locator('.b[data-id="%s"]' % new_id).count(), 4)
 
-        bar = pg.locator('.b[data-id="%s"]' % new_id)
+        pg.wait_for_timeout(200)
+        bar = pg.locator('.b[data-id="%s"]' % new_id).last
         bb = bar.bounding_box()
-        pg.mouse.move(bb['x'] + bb['width'] - 3, bb['y'] + 13)
+        pg.mouse.move(bb['x'] + bb['width'] - 2, bb['y'] + 10)
         pg.mouse.down()
-        pg.mouse.move(bb['x'] + bb['width'] + 80, bb['y'] + 13, steps=4)
-        pg.mouse.move(bb['x'] + bb['width'] + 160, bb['y'] + 13, steps=4)
+        pg.mouse.move(bb['x'] + bb['width'] + 60, bb['y'] + 10, steps=4)
+        pg.mouse.move(bb['x'] + bb['width'] - 2 + 280, bb['y'] + 10, steps=4)
         pg.mouse.up()
         pg.wait_for_timeout(150)
-        check('stretching the end saves the new last week', last('bookings')['rows'][0]['end_week'], '2027-01-04')
+        check('stretching the end saves the new last day', last('bookings')['rows'][0]['end_date'], '2027-01-07')
 
-        bb = pg.locator('.b[data-id="%s"]' % new_id).bounding_box()
+        bb = pg.locator('.b[data-id="%s"]' % new_id).first.bounding_box()
         target = track('Lena Cruz').bounding_box()
-        pg.mouse.move(bb['x'] + 60, bb['y'] + 13)
+        pg.mouse.move(bb['x'] + 30, bb['y'] + 10)
         pg.mouse.down()
-        pg.mouse.move(bb['x'] + 60, bb['y'] + 40, steps=3)
-        pg.mouse.move(bb['x'] + 60 + 80, target['y'] + 18, steps=8)
+        pg.mouse.move(bb['x'] + 30, bb['y'] + 30, steps=3)
+        pg.mouse.move(bb['x'] + 30 + 140, target['y'] + 20, steps=8)
         pg.mouse.up()
         pg.wait_for_timeout(150)
         moved = last('bookings')['rows'][0]
-        check('dragging to another row reassigns and shifts it', [moved['person_id'], moved['start_week'], moved['end_week']], ['s06', '2026-12-07', '2027-01-11'])
+        check('dragging to another row reassigns and shifts it by working days', [moved['person_id'], moved['start_date'], moved['end_date']], ['s06', '2026-12-07', '2027-01-14'])
 
-        pg.evaluate("window.__emit('bookings','INSERT',{id:'r1',person_id:'s04',project_id:'j02',start_week:'2026-11-23',end_week:'2026-11-30',hours:16,pencilled:true})")
+        # hours a day: drag the bottom edge (Tom has 4 h + 4 h on two jobs, stacked)
+        t4 = pg.locator('.b[data-id="b004"]').first.bounding_box(); t5 = pg.locator('.b[data-id="b005"]').first.bounding_box()
+        check('split day: two 4 h jobs stack in one day', [round(t4['x']) == round(t5['x']), t4['y'] != t5['y'], round(t4['height']) == round(t5['height'])], [True, True, True])
+        pg.mouse.move(t4['x'] + 40, t4['y'] + t4['height'] - 2)
+        pg.mouse.down()
+        pg.mouse.move(t4['x'] + 40, t4['y'] + t4['height'] + 10, steps=3)
+        pg.mouse.move(t4['x'] + 40, t4['y'] + t4['height'] - 2 + 24, steps=3)
+        pg.mouse.up()
+        pg.wait_for_timeout(150)
+        check('dragging the bottom edge sets hours a day', [last('bookings')['rows'][0]['id'], last('bookings')['rows'][0]['hours_day']], ['b004', 8])
+        check('a day over 8 h is flagged', pg.locator('.row.person', has_text='Tom Okafor').locator('.over').count() > 0, True)
+
+        pg.evaluate("window.__emit('bookings','INSERT',{id:'r1',person_id:'s04',project_id:'j02',start_date:'2026-11-23',end_date:'2026-12-04',hours_day:4,pencilled:true})")
         pg.wait_for_selector('.b[data-id="r1"]')
-        check("someone else's booking appears without a reload", pg.locator('.b[data-id="r1"]').get_attribute('class'), 'b pen')
+        check("someone else's booking appears without a reload", pg.locator('.b[data-id="r1"]').first.get_attribute('class'), 'b pen')
         pg.evaluate("window.__emit('bookings','DELETE',null,{id:'r1'})")
         pg.wait_for_selector('.b[data-id="r1"]', state='detached')
 
-        pg.locator('.b[data-id="%s"]' % new_id).click()
+        pg.locator('.b[data-id="%s"]' % new_id).first.click()
         pg.wait_for_selector('#pop:not([hidden])')
         pg.click('#pop button.danger')
-        pg.wait_for_function("document.querySelectorAll('.b').length === 8")
+        pg.wait_for_function("new Set([...document.querySelectorAll('.b')].map(e => e.dataset.id)).size === 8")
         check('remove deletes the booking', last('bookings')['op'], 'delete')
         pg.click('#toast button')
-        pg.wait_for_function("document.querySelectorAll('.b').length === 9")
+        pg.wait_for_function("new Set([...document.querySelectorAll('.b')].map(e => e.dataset.id)).size === 9")
         check('undo puts it back', last('bookings')['op'], 'upsert')
 
-        # bars break on public holidays and leave (Alex: 40 h across Christmas; Perth holidays 25 Dec, 28 Dec, 1 Jan)
-        gaps = pg.locator('.b[data-id="b001"] .gap').count()
-        check('bars: gaps for the three Perth holidays in the booking', gaps, 3)
-        check('bars: gap explains itself', pg.locator('.b[data-id="b001"] .gap').first.get_attribute('title'), 'Christmas Day')
+        # bars break on public holidays (Alex: 8 h a day across Christmas; Perth holidays 25 Dec, 28 Dec, 1 Jan)
+        check('bars: one piece a week, none on the holidays', pg.locator('.b[data-id="b001"]').count(), 8)
+        check('bars: holiday is marked and named', pg.locator('.row.person', has_text='Alex Reed').locator('.hol[title="Christmas Day"]').count(), 1)
+        xs = pg.evaluate("""[...document.querySelectorAll('.b[data-id="b001"]')].map(e => [parseFloat(e.style.left), parseFloat(e.style.left) + parseFloat(e.style.width)])""")
+        xmas = 140 * 7 + 26 * 4
+        check('bars: nothing drawn on Christmas Day', any(a <= xmas + 5 <= b for a, b in xs), False)
         # keyboard: one Tab stop per row, arrows move along and down
         pg.locator('.row.person', has_text='Alex Reed').locator('.who').click()
         check('keyboard: clicking a name focuses their first bar', pg.evaluate("document.activeElement.dataset.id"), 'b001')
@@ -180,6 +202,7 @@ def main():
         row = track('Mei Tanaka'); bb = row.bounding_box()
         check('filter: only the matching row shows', pg.locator('.row.person').count(), 1)
         y = bb['y'] + 18
+        y = bb['y'] + bb['height'] - 6
         pg.mouse.move(col_x(8), y); pg.mouse.down(); pg.mouse.move(col_x(8) + 40, y, steps=3); pg.mouse.move(col_x(9), y, steps=3); pg.mouse.up()
         pg.wait_for_selector('#pop:not([hidden])')
         check('filter: form is for the filtered person', pg.inner_text('#popT'), 'Book Mei Tanaka')
@@ -197,7 +220,7 @@ def main():
         # over-booking warning in the form (Alex has 40 h on the first weeks)
         row = track('Alex Reed'); bb = row.bounding_box(); y = bb['y'] + 18
         pg.evaluate("document.getElementById('sc').scrollLeft = 0")
-        bar = pg.locator('.b[data-id="b001"]').bounding_box()
+        bar = pg.locator('.b[data-id="b001"]').first.bounding_box()
         pg.mouse.click(bar['x'] + 30, bar['y'] + 10)
         pg.wait_for_selector('#pop:not([hidden])')
         check('form: no warning on a normal booking', pg.inner_text('#bkWarn'), '')
@@ -211,15 +234,15 @@ def main():
         check('leave: preview leaves out weekends and holidays', pg.inner_text('#lvPre').startswith('7 working days, 56 h off across 2 weeks.'), True)
         n0 = pg.evaluate("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').length")
         pg.click('#lvAdd')
-        pg.wait_for_function("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').length === %d" % (n0 + 2))
-        rows = pg.evaluate("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').slice(-2).map(c => [c.rows[0].start_week, c.rows[0].end_week, c.rows[0].hours, c.rows[0].project_id])")
-        check('leave: saved as hours off per week', sorted(rows), [['2026-12-21', '2026-12-21', 32, 'j04'], ['2026-12-28', '2026-12-28', 24, 'j04']])
+        pg.wait_for_function("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').length === %d" % (n0 + 1))
+        rows = pg.evaluate("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').slice(-1).map(c => [c.rows[0].start_date, c.rows[0].end_date, c.rows[0].hours_day, c.rows[0].project_id])")
+        check('leave: saved as one booking, hours off a day', rows, [['2026-12-21', '2027-01-01', 8, 'j04']])
         # unpaid leave goes to the Unpaid leave project
         pg.select_option('#lvT', label='Unpaid leave')
         pg.fill('#lvS', '2027-02-01'); pg.fill('#lvE', '2027-02-02'); pg.dispatch_event('#lvE', 'change')
         pg.click('#lvAdd')
         pg.wait_for_function("window.__calls.filter(c => c.t === 'bookings' && c.op === 'upsert').slice(-1)[0].rows[0].project_id === 'j05'")
-        check('leave: unpaid saved as unpaid', last('bookings')['rows'][0]['hours'], 16)
+        check('leave: unpaid saved as unpaid', [last('bookings')['rows'][0]['hours_day'], last('bookings')['rows'][0]['end_date']], [8, '2027-02-02'])
         pg.keyboard.press('Escape')
         # one person's figures
         pg.locator('.row.person', has_text='Priya Nair').locator('.who b').click()

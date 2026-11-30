@@ -256,3 +256,46 @@ begin
 end $$;
 create trigger planner_check_invite before insert on auth.users for each row execute function private.check_invite();
 create trigger planner_apply_invite after insert on auth.users for each row execute function private.apply_invite();
+-- Rates and P&L. Cost and sell rates are seen only by sign-ins on private.rate_viewers (set by someone already on it),
+-- not by every admin, because cost rates are close to pay.
+create table private.rate_viewers (
+  user_id  uuid primary key references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+create or replace function private.can_see_rates() returns boolean
+language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from private.rate_viewers v join public.app_users u on u.user_id = v.user_id
+                     where v.user_id = (select auth.uid()) and u.role = 'admin') $$;
+grant execute on function private.can_see_rates() to authenticated;
+
+create table public.person_rates (
+  person_id  text primary key references public.people (id) on delete cascade,
+  cost_rate  numeric check (cost_rate >= 0 and cost_rate <= 2000),   -- $ an hour it costs DBMV
+  sell_rate  numeric check (sell_rate >= 0 and sell_rate <= 2000),   -- $ an hour charged to clients
+  casual     boolean not null default false,                         -- casuals are paid only for hours worked
+  updated_at timestamptz not null default now(),
+  updated_by uuid
+);
+create trigger person_rates_touch before insert or update on public.person_rates for each row execute function private.touch();
+alter table public.person_rates enable row level security;
+grant select, insert, update, delete on public.person_rates to authenticated;
+create policy person_rates_all on public.person_rates for all to authenticated
+  using ((select private.can_see_rates())) with check ((select private.can_see_rates()));
+
+-- Who can see rates, for the page; and switching someone on or off (only by someone who can see rates, and only for admins).
+create or replace function public.rate_viewers() returns table (user_id uuid, email text, name text, can_see boolean)
+language sql stable security definer set search_path = ''
+as $$ select u.user_id, u.email, u.name, exists (select 1 from private.rate_viewers v where v.user_id = u.user_id)
+      from public.app_users u where u.role = 'admin' and (select private.can_see_rates()) order by u.name $$;
+create or replace function public.set_rate_viewer(who uuid, on_off boolean) returns void
+language plpgsql security definer set search_path = ''
+as $$ begin
+  if not (select private.can_see_rates()) then raise exception 'not allowed' using errcode = '42501'; end if;
+  if who = (select auth.uid()) and not on_off then raise exception 'you cannot remove yourself' using errcode = 'P0001'; end if;
+  if on_off then
+    if not exists (select 1 from public.app_users where user_id = who and role = 'admin') then raise exception 'only admins can see rates' using errcode = 'P0001'; end if;
+    insert into private.rate_viewers (user_id) values (who) on conflict do nothing;
+  else delete from private.rate_viewers where user_id = who; end if;
+end $$;
+revoke execute on function public.rate_viewers(), public.set_rate_viewer(uuid, boolean) from public, anon;
+grant execute on function public.rate_viewers(), public.set_rate_viewer(uuid, boolean) to authenticated;

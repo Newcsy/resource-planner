@@ -347,6 +347,7 @@ def main():
 
         # --- report: admins only
         check('report: hidden from leads', pg.locator('#oRep').is_visible(), False)
+        check('profit and loss: hidden from leads', pg.locator('#oPL').is_visible(), False)
         sign_out()
         sign_in('admin@example.test')
         pg.wait_for_selector('.row.person .b')
@@ -390,6 +391,22 @@ def main():
         check('report: downloads an .xlsx', dl.value.suggested_filename.endswith('.xlsx'), True)
         pg.click('#oRep')
         check('report: closes', pg.locator('#rep').is_visible(), False)
+        # --- profit and loss (admin switched on to see rates)
+        pg.wait_for_selector('#oPL:not([hidden])')
+        pg.click('#oPL')
+        pg.wait_for_selector('#plv:not([hidden]) .rp-k')
+        check('profit and loss: headline figures', pg.locator('#plv .rp-k .tile').count(), 5)
+        check('profit and loss: names people with no rates', 'no rates yet' in pg.inner_text('#plv'), True)
+        rev0 = pg.locator('#plv .rp-k .tile').first.locator('b').inner_text()
+        check('profit and loss: revenue from booked hours', rev0.startswith('$') and rev0 != '$0', True)
+        pg.locator('#plv details[data-k="pl-ppl"] summary').click() if pg.locator('#plv details[data-k="pl-ppl"]:not([open])').count() else None
+        pg.fill('#plv input[aria-label="Sell rate for Tom Okafor"]', '170'); pg.dispatch_event('#plv input[aria-label="Sell rate for Tom Okafor"]', 'change')
+        pg.wait_for_timeout(150)
+        r = last('person_rates')['rows'][0]
+        check('profit and loss: a rate saves', [r['person_id'], r['sell_rate']], ['s03', 170])
+        check('profit and loss: by month and by office', all(x in pg.inner_text('#plv') for x in ['Revenue booked', 'Margin on booked work', 'By office', 'Perth']), True)
+        pg.click('#oSched')
+        check('profit and loss: closes', pg.locator('#plv').is_visible(), False)
         pg.keyboard.press('Escape')
         sign_out()
 

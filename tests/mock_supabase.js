@@ -9,8 +9,9 @@ window.supabase = (function () {
     'viewer@example.test': { id: 'u-viewer', role: 'viewer', name: 'Vic Viewer' },
     'stranger@example.test': { id: 'u-stranger', role: null, name: '' }
   };
-  var WRITE = { bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
-  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [] }, holId = 1;
+  var WRITE = { person_rates: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
+  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [] }, holId = 1;
+  var RATES = ['u-admin'];  // sign-ins switched on to see rates (private.rate_viewers)
   SEED.forEach(function (pair) {
     var p = pair[0].split('/'), d = pair[1];
     if (p[0] === 'people') tables.people.push({ id: p[1], name: d.name, role: d.role, office: d.office, grp: d.group, fte: d.fte, sort: d.order, archived: !!d.archived });
@@ -18,6 +19,7 @@ window.supabase = (function () {
     else if (p[0] === 'bookings') tables.bookings.push({ id: p[1], person_id: d.p, project_id: d.j, start_date: d.s, end_date: d.e, hours_day: d.h, pencilled: d.t === 'p', notes: d.n || null, billable: !d.nb });
     else if (pair[0] === 'meta/holidays') d.items.forEach(function (it) { tables.holidays.push({ id: holId++, office: it.office, day: it.d || null, week: it.w || null, hours: it.h || 8, name: it.name, source: it.src || null, needs_check: !!it.check }); });
   });
+  tables.person_rates.push({ person_id: 's01', cost_rate: 90, sell_rate: 185, casual: false }, { person_id: 's02', cost_rate: 70, sell_rate: 150, casual: false }, { person_id: 's05', cost_rate: 25, sell_rate: 60, casual: false });
   // A made-up pipeline job that needs more drafting than the sample team has, so the report has something to flag.
   tables.projects.push({ id: 'pl-1', job_no: '26-9999', name: '26-9999 Big Pipeline Job', client: 'Sample Client', kind: 'job', status: 'pipeline', color: 5, archived: false, value_aud: 2000000, win_prob: 0.8, start_date: '2026-12-07', duration_weeks: 20, hours_basis: 'priced', include: true });
   [['Drafting - Struct/Civil', 4000], ['Eng - Struct/Civil', 600], ['Offshore - Chennai', 900], ['Electrical & Controls', 200]].forEach(function (x) { tables.project_demand.push({ project_id: 'pl-1', grp: x[0], hours: x[1] }); });
@@ -39,17 +41,19 @@ window.supabase = (function () {
     if (!session) return denied;
     if (s.op === 'select') {
       var out = !r ? [] : rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
+      if (s.t === 'person_rates' && RATES.indexOf(session.user.id) < 0) out = [];
       if (s.t === 'app_users' && r !== 'admin') out = out.filter(function (x) { return x.user_id === session.user.id; });
       out = copy(out);
       if (s.rng) out = out.slice(s.rng[0], s.rng[1] + 1);
       return { data: s.single ? (out[0] || null) : out, error: null };
     }
-    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0;
+    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0 && (s.t !== 'person_rates' || RATES.indexOf(session.user.id) >= 0);
+    var key = s.t === 'person_rates' ? 'person_id' : 'id';
     if (s.op === 'upsert' || s.op === 'insert') {
       if (!may) return denied;
       var done = s.rows.map(function (row) {
         if (s.t === 'holidays') { var n = Object.assign({ id: holId++ }, row); rows.push(n); emit(s.t, 'INSERT', n); return n; }
-        var i = rows.findIndex(function (x) { return x.id === row.id; });
+        var i = rows.findIndex(function (x) { return x[key] === row[key]; });
         var stamped = Object.assign({}, i >= 0 ? rows[i] : {}, row, { updated_by: session.user.id, updated_at: new Date().toISOString() });
         if (i >= 0) { rows[i] = stamped; emit(s.t, 'UPDATE', stamped); } else { rows.push(stamped); emit(s.t, 'INSERT', stamped); }
         return stamped;
@@ -113,5 +117,13 @@ window.supabase = (function () {
     };
     return ch;
   }
-  return { createClient: function (url, key) { window.__client = { url: url, key: key }; return { auth: auth, from: from, channel: channel }; } };
+  function rpc(name, args) {
+    window.__calls.push({ t: 'rpc', op: name, rows: args ? [copy(args)] : null });
+    var me = session && session.user.id, ok = me && RATES.indexOf(me) >= 0;
+    var out = { data: null, error: null };
+    if (name === 'rate_viewers') out.data = ok ? tables.app_users.filter(function (u) { return u.role === 'admin'; }).map(function (u) { return { user_id: u.user_id, email: u.email, name: u.name, can_see: RATES.indexOf(u.user_id) >= 0 }; }) : [];
+    else if (name === 'set_rate_viewer') { if (!ok) out.error = { code: '42501' }; else if (args.on_off) { if (RATES.indexOf(args.who) < 0) RATES.push(args.who); } else RATES.splice(RATES.indexOf(args.who), 1); }
+    return new Promise(function (y) { setTimeout(function () { y(out); }, 5); });
+  }
+  return { createClient: function (url, key) { window.__client = { url: url, key: key }; return { auth: auth, from: from, channel: channel, rpc: rpc }; } };
 })();

@@ -146,6 +146,18 @@ select test.is('every public table has row-level security on',
 
 commit;
 
+
+-- Rates: only admins switched on can see or change them
+insert into private.rate_viewers (user_id) values (:admin);
+insert into public.person_rates (person_id, cost_rate, sell_rate) values ('s01', 80, 160);
+select test.sees('rates: admin switched on sees them', :admin, 'public.person_rates', 1);
+select test.sees('rates: lead sees none', :lead, 'public.person_rates', 0);
+select test.sees('rates: viewer sees none', :viewer, 'public.person_rates', 0);
+select test.try('rates: lead cannot add', :lead, $$insert into public.person_rates (person_id, cost_rate, sell_rate) values ('s02', 1, 1)$$, 'denied');
+select test.try('rates: admin can change', :admin, $$update public.person_rates set sell_rate = 170 where person_id = 's01'$$, 'ok');
+select test.try('rates: lead cannot switch themselves on', :lead, $$select public.set_rate_viewer('00000000-0000-0000-0000-00000000000b', true)$$, 'denied');
+select test.try('rates: lead cannot list who sees rates', :lead, $$select * from public.rate_viewers() where true$$, 'none');
+select test.try('rates: admin cannot remove themselves', :admin, $$select public.set_rate_viewer('00000000-0000-0000-0000-00000000000a', false)$$, 'error');
 \pset format aligned
 select n, case when ok then 'PASS' else 'FAIL' end as result, name, detail from test.results order by n;
 select count(*) filter (where ok) as passed, count(*) filter (where not ok) as failed from test.results \gset

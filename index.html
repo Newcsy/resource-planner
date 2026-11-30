@@ -217,7 +217,11 @@ body.navmin #oFold .ic{transform:rotate(180deg)}
 #fText{flex:0 1 180px;min-width:90px}
 @media (max-width:1450px){.bar-top .grp>span{display:none}}
 .bar-top h1#pgT{white-space:nowrap;font:600 18px/1.2 var(--cond);margin:0 6px 0 0}
-#rep,#lvv{left:var(--sw)!important}
+#rep,#lvv,#plv{left:var(--sw)!important}
+#plv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#plv[hidden]{display:none}
+.rate{width:78px!important;text-align:right;padding:3px 6px}
+.rp-t.pl td:first-child{white-space:nowrap}
+body[data-view=pl] .bar-top>:not(#pgT){display:none}
 body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):not(#oLeave):not(.spacer){display:none}
 @media (max-width:900px){body:not(.navwide){--sw:60px}body:not(.navwide) .nv span,body:not(.navwide) .sd-l,body:not(.navwide) .sd-t,body:not(.navwide) .sd-h .pill{display:none}body:not(.navwide) .nv{justify-content:center;padding:9px 0}}
 .key{display:flex;gap:14px;align-items:center;padding:7px 16px;font-size:13px;color:var(--muted);background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
@@ -233,6 +237,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
   <button id="oSched" class="nv" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"/><path d="M6 14h6M10 17h7"/></svg><span>Schedule</span></button>
   <button id="oLv" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2"/></svg><span>Leave calendar</span></button>
   <button id="oRep" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Report</span></button>
+  <button id="oPL" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.6-1.5-2.2-2.5-4.5-2.5-2.8 0-4.5 1.4-4.5 3.3 0 4.4 9.3 2.6 9.3 7.2 0 1.9-1.9 3.5-4.8 3.5-2.4 0-4.2-1-4.9-2.7"/></svg><span>Profit and loss</span></button>
   <div class="sd-l">Set up</div>
   <button id="oProj" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projects</span></button>
   <button id="oPeople" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 4.6 1.8 5.3 5"/></svg><span>People</span></button>
@@ -264,6 +269,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
 </footer>
 <section id="rep" aria-label="Report" hidden></section>
 <section id="lvv" aria-label="Leave calendar" hidden></section>
+<section id="plv" aria-label="Profit and loss" hidden></section>
 <div id="pop" role="dialog" aria-modal="false" aria-labelledby="popT" hidden></div>
 <aside id="dr" aria-labelledby="drT" hidden></aside>
 <div id="toast" role="status" hidden></div>
@@ -372,7 +378,7 @@ function removeBooking(id){var prev=bookings.get(id);if(!prev)return;var lv=(pro
 function refreshDrawer(){if(!drawer)return;if(drawer.refresh){drawer.refresh();return}if(!drawer.opt.edit)drawDrawer()}
 
 function schedule(){if(drag){pending=true;return}if(schedule.q)return;
- var run=function(){if(!schedule.q)return;cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0;render();if(repOn)drawReport();if(lvOn)drawLeaveCal()};
+ var run=function(){if(!schedule.q)return;cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0;render();if(repOn)drawReport();if(lvOn)drawLeaveCal();if(plOn)drawPL()};
  schedule.q={a:requestAnimationFrame(run),t:setTimeout(run,60)}}
 function renderNow(){if(schedule.q){cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0}if(!drag){render();if(repOn)drawReport()}}
 function visible(){var q=fText.trim().toLowerCase(),bp=q?byPerson():null,arr=[];people.forEach(function(p,id){if(p.archived)return;if(fOffice&&p.office!==fOffice)return;if(q){var hit=(p.name+' '+(p.role||'')+' '+(p.group||'')).toLowerCase().indexOf(q)>=0;if(!hit)hit=(bp.get(id)||[]).some(function(b){var pr=projects.get(b.j);return pr&&((pr.name||'')+' '+(pr.client||'')).toLowerCase().indexOf(q)>=0});if(!hit)return}arr.push(Object.assign({id:id},p))});
@@ -547,10 +553,13 @@ pop.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.tagNa
 function closeDrawer(){dr.hidden=true;dr.textContent='';drawer=null;syncNav()}
 function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer();syncNav()}
 // The side menu shows where you are: the schedule, the leave calendar or the report, plus any set-up panel that is open.
-function syncNav(){var v=repOn?'rep':lvOn?'lv':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
- P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
- document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':'Schedule'}
-document.getElementById('oSched').onclick=function(){var ch=repOn||lvOn;repOn=false;lvOn=false;closePop();closeDrawer();drawReport();drawLeaveCal();if(ch)renderNow();syncNav()};
+function syncNav(){var v=repOn?'rep':lvOn?'lv':plOn?'pl':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
+ P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oPL',v==='pl');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
+ document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':v==='pl'?'Profit and loss':'Schedule'}
+function setView(v){var was=repOn||lvOn||plOn;repOn=v==='rep';lvOn=v==='lv';plOn=v==='pl';closePop();if(drawer)closeDrawer();drawReport();drawLeaveCal();drawPL();if(v==='sched'&&was)renderNow();
+ if((v==='rep'||v==='pl')&&SB&&me)loadExtra();if(v==='pl')loadRates();syncNav()}
+document.getElementById('oSched').onclick=function(){setView('sched')};
+document.getElementById('oPL').onclick=function(){setView(plOn?'sched':'pl')};
 (function(){var k='planner-nav',v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==='min')document.body.classList.add('navmin');if(v==='wide')document.body.classList.add('navwide');
  document.getElementById('oFold').onclick=function(){var narrow=document.body.classList.contains('navmin')||(window.innerWidth<=900&&!document.body.classList.contains('navwide'));
   document.body.classList.toggle('navmin',!narrow);document.body.classList.toggle('navwide',narrow);try{localStorage.setItem(k,narrow?'wide':'min')}catch(e){}var f=this;f.title=f.ariaLabel=narrow?'Narrow the menu':'Widen the menu'}})();
@@ -842,7 +851,7 @@ var repFold={};try{repFold=JSON.parse(localStorage.getItem('planner-fold')||'{}'
 function fold(sec,key,def,badge,bcls){var h3=sec.querySelector('h3'),d=h('details',{class:'rp-s fold',data:{k:key}});d.open=key in repFold?!!repFold[key]:def;
  d.append(h('summary',null,h('span',{class:'ft',text:h3?h3.textContent:key}),badge!=null&&badge!==''?h('span',{class:'badge'+(bcls?' '+bcls:''),text:String(badge)}):null));if(h3)h3.remove();
  while(sec.firstChild)d.append(sec.firstChild);d.addEventListener('toggle',function(){repFold[key]=d.open;try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}});return d}
-function foldAll(open){[].forEach.call(document.querySelectorAll('#rep details.fold'),function(d){d.open=open;repFold[d.dataset.k]=open});try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}}
+function foldAll(open,sel){[].forEach.call(document.querySelectorAll((sel||'#rep')+' details.fold'),function(d){d.open=open;repFold[d.dataset.k]=open});try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}}
 function drawReport(){var el=document.getElementById('rep');syncNav();if(!repOn||!isAdmin){el.hidden=true;return}
  var keep=el.scrollTop,R=repModel(),mode=repMode,H=R.H,mm=months(R),wk=[],i;for(i=0;i<12;i++)wk.push({t:fmt(R.ws[i]),ix:[i]});var mc=mm.map(function(m){return{t:mLabel(m.k),ix:m.ix}});
  el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
@@ -900,6 +909,93 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
   sheet('Utilisation by month',u,'0%');sheet('Spare FTE by month',sp,'0.0');sheet('Hours of work by month',dem,'#,##0');sheet('Utilisation next 12 weeks',wk,'0%');sheet('Hiring requirements',hrs);sheet('Risks',rk);sheet('Pipeline jobs',pl);
   X.writeFile(wb,'resource-report-'+todayIso()+'.xlsx')}).catch(function(){say('The Excel file could not be made. Check your connection and try again.')})}
 
+// ---------------------------------------------------------------- profit and loss (admins switched on to see rates only)
+// Revenue = billable hours actually available to work (after leave and public holidays) x the person's sell rate.
+// Cost = hours the person is paid x their cost rate: permanent staff are paid for every working day except unpaid leave
+// (public holidays and paid leave are paid); casuals only for the hours they are booked. Planned figures from the schedule, not actuals.
+var plOn=false,canRates=false,rates=new Map(),ratesGot=false,plPeriod='next',plViewers=null;
+function money(v){if(!isFinite(v))return '–';var a=Math.abs(v),s=v<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(2)+'m':a>=1e4?s+Math.round(a/1e3)+'k':a>=1e3?s+(a/1e3).toFixed(1)+'k':s+Math.round(a)}
+function loadRates(){if(!SB||!canRates)return Promise.resolve();return SB.from('person_rates').select('*').then(function(r){var d=ok(r)||[];rates=new Map();d.forEach(function(x){rates.set(x.person_id,{c:x.cost_rate==null?null:+x.cost_rate,s:x.sell_rate==null?null:+x.sell_rate,cas:!!x.casual})});ratesGot=true;if(plOn)drawPL()})}
+function checkRates(){canRates=false;document.getElementById('oPL').hidden=true;if(!SB||!isAdmin)return;SB.rpc('rate_viewers').then(function(r){var d=(r&&r.data)||[];plViewers=d;canRates=d.some(function(x){return x.user_id===uid&&x.can_see});document.getElementById('oPL').hidden=!canRates;if(!canRates&&plOn)setView('sched')},function(){})}
+function plRange(){var t=new Date(parse(todayIso())),y=t.getUTCFullYear(),m=t.getUTCMonth(),fy=m>=6?y:y-1;
+ if(plPeriod==='fy')return{a:iso(Date.UTC(fy,6,1)),z:iso(Date.UTC(fy+1,5,30)),t:'FY '+fy+'–'+String(fy+1).slice(2)};
+ if(plPeriod==='fy1')return{a:iso(Date.UTC(fy+1,6,1)),z:iso(Date.UTC(fy+2,5,30)),t:'FY '+(fy+1)+'–'+String(fy+2).slice(2)};
+ return{a:iso(Date.UTC(y,m,1)),z:iso(Date.UTC(y,m+12,0)),t:'next 12 months'}}
+function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z-A)/DAY)+1,mk=[],mi={},i;
+ for(i=0;i<nd;i++){var k=iso(A+i*DAY).slice(0,7);if(!(k in mi)){mi[k]=mk.length;mk.push(k)}}
+ var NM=mk.length,Z0=function(){return new Float64Array(NM)},T={hc:Z0(),av:Z0(),bill:Z0(),rev:Z0(),pen:Z0(),pipeB:Z0(),pipe:Z0(),cost:Z0(),pot:Z0(),tgt:Z0()},ppl=[],bp=byPerson(),missing=[],office={};
+ people.forEach(function(p,id){if(p.archived)return;var rt=rates.get(id)||{},sell=rt.s||0,cost=rt.c||0,ov=p.group===OVER,f8=8*fteOf(p),list=bp.get(id)||[],cas=!!rt.cas;
+  if(!ov&&(rt.s==null||rt.c==null))missing.push(p.name);else if(ov&&rt.c==null)missing.push(p.name);
+  var dj=new Float64Array(nd),dp=new Float64Array(nd),dpp=new Float64Array(nd),dn=new Float64Array(nd),dl=new Float64Array(nd),du=new Float64Array(nd);
+  list.forEach(function(b){var pr=projects.get(b.j)||{},kk=pr.kind||'job',a0=Math.max(0,Math.round((parse(b.s)-A)/DAY)),z0=Math.min(nd-1,Math.round((parse(b.e)-A)/DAY)),v=+b.h,pipe=pr.status==='pipeline',w=+pr.win_prob||0;
+   for(var q=a0;q<=z0;q++){if(kk==='leave'){dl[q]+=v;if(isUnpaid(pr))du[q]+=v}else if(kk==='admin'||b.nb)dn[q]+=v;else if(b.t==='p')dp[q]+=v;else if(pipe)dpp[q]+=v*w;else dj[q]+=v}});
+  var o={id:id,p:p,rt:rt,av:0,bill:0,rev:0,pen:0,cost:0,pot:0},lo=band(p.group)[0];
+  for(var q=0;q<nd;q++){var ds=iso(A+q*DAY),wd=new Date(A+q*DAY).getUTCDay();if(wd===0||wd===6)continue;var m=mi[ds.slice(0,7)],hol=holD.has(p.office+'|'+ds),c=hol?0:f8,l=Math.min(c,dl[q]),un=Math.min(l,du[q]),av=c-l,sh=f8?av/f8:0;
+   var paid=cas?(dj[q]+dp[q]*0+dn[q]+dpp[q])*sh:Math.max(0,f8-un);var cst=paid*cost;T.cost[m]+=cst;o.cost+=cst;
+   if(ov)continue;
+   var bj=dj[q]*sh,rv=bj*sell,pv=dp[q]*sh*sell,ppv=dpp[q]*sh*sell;T.av[m]+=av;T.bill[m]+=bj;T.rev[m]+=rv;T.pen[m]+=pv;T.pipeB[m]+=ppv;T.pot[m]+=av*sell;T.tgt[m]+=av*lo*sell;o.av+=av;o.bill+=bj;o.rev+=rv;o.pen+=pv;o.pot+=av*sell}
+  for(var mm=0;mm<NM;mm++)T.hc[mm]+=ov?0:fteOf(p);
+  var of=office[p.office]||(office[p.office]={rev:0,cost:0,pot:0,bill:0,av:0});of.rev+=o.rev;of.cost+=o.cost;of.pot+=o.pot;of.bill+=o.bill;of.av+=o.av;ppl.push(o)});
+ // pipeline not yet booked to people, weighted by win chance, priced at the group's average sell rate
+ var gs={},gn={},all=0,alln=0;people.forEach(function(p,id){var rt=rates.get(id);if(p.archived||!rt||!rt.s||p.group===OVER)return;gs[p.group]=(gs[p.group]||0)+rt.s;gn[p.group]=(gn[p.group]||0)+1;all+=rt.s;alln++});
+ var avgS=function(g){return gn[g]?gs[g]/gn[g]:alln?all/alln:0};
+ if(demand.size){var R=repModel(WEEKS-BACK);R.G.forEach(function(g){var m=R.M[g];for(var k=0;k<R.N;k++){var w=R.ws[k];var extra=R.dem(g,k,'weighted')-m.book[k]-m.pen[k];if(extra<=0)continue;
+   for(var d=0;d<5;d++){var ds=addD(w,d);if(ds<R0.a||ds>R0.z)continue;T.pipe[mi[ds.slice(0,7)]]+=extra/5*avgS(g)}}})}
+ return{R0:R0,mk:mk,T:T,ppl:ppl,missing:missing,office:office}}
+function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!canRates){el.hidden=true;return}
+ var keep=el.scrollTop;el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
+ if(!ratesGot){el.append(h('div',{class:'hint',text:'Loading rates…'}));return}
+ var M=plModel(),T=M.T,S=function(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s},rev=S(T.rev),cost=S(T.cost),pen=S(T.pen),pipe=S(T.pipe)+S(T.pipeB),pot=S(T.pot),tgt=S(T.tgt),av=S(T.av),bill=S(T.bill);
+ el.append(h('div',{class:'rp-h'},h('h2',{text:'Profit and loss, '+M.R0.t}),
+  h('div',{class:'grp'},[['next','Next 12 months'],['fy','This financial year'],['fy1','Next financial year']].map(function(o){return h('button',{type:'button','aria-pressed':String(plPeriod===o[0]),text:o[1],onclick:function(){plPeriod=o[0];drawPL()}})})),
+  h('button',{type:'button',text:'Open all',onclick:function(){foldAll(true,'#plv')}}),h('button',{type:'button',text:'Close all',onclick:function(){foldAll(false,'#plv')}})),
+  h('p',{class:'hint',text:'Planned from the schedule, not actuals. Revenue is billable hours on won jobs after leave and public holidays, at each person’s sell rate. Cost is paid hours at each person’s cost rate: permanent staff for every working day except unpaid leave, casuals only for hours booked. Non-billable and admin time costs but earns nothing.'}),
+  M.missing.length?h('div',{class:'note',style:'border-radius:8px;margin:6px 0',text:M.missing.length+(M.missing.length===1?' person has':' people have')+' no rates yet, so they count as $0: '+M.missing.slice(0,6).join(', ')+(M.missing.length>6?' and '+(M.missing.length-6)+' more':'')+'. Enter them under People and rates below.'}):null);
+ function kt(lbl,val,sub,cls){return h('div',{class:'tile'},h('small',{text:lbl}),h('b',{class:cls||null,text:val}),sub?h('small',{text:sub}):null)}
+ var gm=rev-cost,gp=rev?gm/rev:NaN,fm=rev+pen+pipe-cost;
+ el.append(h('div',{class:'tiles rp-k'},kt('Revenue booked',money(rev),Math.round(bill).toLocaleString()+' billable h, '+pct(av?bill/av:NaN)+' utilised'),kt('Cost',money(cost),'paid hours at cost rates'),kt('Margin on booked work',money(gm),isFinite(gp)?pct(gp)+' of revenue':'',gm<0?'crit':'good'),
+  kt('With pencilled and pipeline',money(rev+pen+pipe),'margin '+money(fm)+' (pipeline weighted by win chance)'),kt('Team could earn',money(tgt),'at target utilisation; '+money(pot)+' at 100%')));
+ // by month
+ var cols=M.mk.map(function(k){return mLabel(k)}),th=h('tr',null,h('th',{class:'l',text:''}),cols.map(function(c){return h('th',{text:c})}),h('th',{text:'Total'}));
+ function row(lbl,arr,fmtf,cls,strong){var tr=h('tr',strong?{class:'tot'}:null,h('td',{class:'l',text:lbl}));var tot=0;for(var i=0;i<arr.length;i++){tot+=arr[i];var c=typeof cls==='function'?cls(arr[i],i):cls;tr.append(cell(fmtf(arr[i],i),c||null))}tr.append(cell(fmtf(tot,-1),typeof cls==='function'?cls(tot,-1):null));return tr}
+ var N=M.mk.length,mar=new Float64Array(N),marA=new Float64Array(N),util=new Float64Array(N);for(var i=0;i<N;i++){mar[i]=T.rev[i]-T.cost[i];marA[i]=T.rev[i]+T.pen[i]+T.pipe[i]+T.pipeB[i]-T.cost[i]}
+ var pipeAll=new Float64Array(N);for(i=0;i<N;i++)pipeAll[i]=T.pipe[i]+T.pipeB[i];
+ var mtb=h('tbody',null,
+  row('People (FTE, excluding overhead)',T.hc,function(v,i){return i<0?'':String(Math.round(v*10)/10)}),
+  row('Available hours',T.av,function(v){return Math.round(v).toLocaleString()}),
+  row('Billable hours booked',T.bill,function(v){return Math.round(v).toLocaleString()}),
+  row('Utilisation',T.bill,function(v,i){var a=i<0?av:T.av[i];return a>0?pct(v/a):'–'},function(v,i){var a=i<0?av:T.av[i];return a>0?uclass(v/a,'Design'):null}),
+  row('Revenue booked',T.rev,money,null,true),
+  row('Cost',T.cost,money),
+  row('Margin on booked work',mar,money,function(v){return v<-0.5?'crit':v>0.5?'good':null},true),
+  row('Margin %',mar,function(v,i){var r=i<0?rev:T.rev[i];return r?pct(v/r):'–'}),
+  row('+ Pencilled',T.pen,money),
+  row('+ Pipeline (weighted)',pipeAll,money),
+  row('Margin with pencilled and pipeline',marA,money,function(v){return v<-0.5?'crit':v>0.5?'good':null},true),
+  row('Revenue at target utilisation',T.tgt,money),
+  row('Revenue at 100% utilisation',T.pot,money));
+ var ms=h('section',{class:'rp-s'},h('h3',{text:'By month'}),h('div',{class:'rp-w'},h('table',{class:'rp-t pl'},h('thead',null,th),mtb)));
+ // by office
+ var ob=h('tbody');OFFICES.forEach(function(o){var x=M.office[o];if(!x)return;var m2=x.rev-x.cost;ob.append(h('tr',null,h('td',{class:'l',text:o}),cell(x.av?pct(x.bill/x.av):'–'),cell(money(x.rev)),cell(money(x.cost)),cell(money(m2),m2<0?'crit':m2>0?'good':null),cell(x.rev?pct(m2/x.rev):'–'),cell(money(x.pot))))});
+ var os=h('section',{class:'rp-s'},h('h3',{text:'By office'}),h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{class:'l',text:'Office'}),h('th',{text:'Utilisation'}),h('th',{text:'Revenue'}),h('th',{text:'Cost'}),h('th',{text:'Margin'}),h('th',{text:'Margin %'}),h('th',{text:'At 100%'}))),ob)));
+ // people and rates
+ var pb=h('tbody'),pl2=M.ppl.slice().sort(function(a,b){return officeRank(a.p.office)-officeRank(b.p.office)||String(a.p.name).localeCompare(String(b.p.name))});
+ pl2.forEach(function(o){var rt=rates.get(o.id)||{},ov=o.p.group===OVER;
+  function inp(key,ph){var x=h('input',{type:'number',min:'0',max:'2000',step:'1',class:'rate',value:rt[key]==null?'':String(rt[key]),placeholder:ph,'aria-label':(key==='c'?'Cost rate for ':'Sell rate for ')+o.p.name});x.addEventListener('change',function(){saveRate(o.id,key,x.value===''?null:+x.value)});return x}
+  var cb=h('input',{type:'checkbox','aria-label':'Casual: '+o.p.name});cb.checked=!!rt.cas;cb.addEventListener('change',function(){saveRate(o.id,'cas',cb.checked)});
+  var m2=o.rev-o.cost;pb.append(h('tr',null,h('td',{class:'l',text:o.p.name}),h('td',{class:'l',text:o.p.office+(ov?' · overhead':'')}),h('td',null,inp('c','cost')),h('td',null,ov?h('span',{class:'hint',text:'–'}):inp('s','sell')),h('td',{style:'text-align:center'},cb),
+   cell(ov?'':o.av?pct(o.bill/o.av):'–',ov||!o.av?null:uclass(o.bill/o.av,o.p.group)),cell(money(o.rev)),cell(money(o.cost)),cell(money(m2),m2<0?'crit':null)))});
+ var ps=h('section',{class:'rp-s'},h('h3',{text:'People and rates'}),h('p',{text:'Rates are $ an hour, AUD. Changes save straight away and update the figures. Tick Casual for people paid only for the hours they work.'}),
+  h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{class:'l',text:'Person'}),h('th',{class:'l',text:'Office'}),h('th',{text:'Cost $/h'}),h('th',{text:'Sell $/h'}),h('th',{text:'Casual'}),h('th',{text:'Utilisation'}),h('th',{text:'Revenue'}),h('th',{text:'Cost'}),h('th',{text:'Margin'}))),pb)));
+ // who can see this page
+ var vs=h('section',{class:'rp-s'},h('h3',{text:'Who can see rates'}),h('p',{text:'Only admins you switch on here can see this page and the rates. Other admins and leads never see them.'}));
+ (plViewers||[]).forEach(function(v){var c2=h('input',{type:'checkbox','aria-label':'Can see rates: '+(v.name||v.email)});c2.checked=!!v.can_see;c2.disabled=v.user_id===uid;
+  c2.addEventListener('change',function(){SB.rpc('set_rate_viewer',{who:v.user_id,on_off:c2.checked}).then(function(r){if(r.error){c2.checked=!c2.checked;say("That didn't save.")}else{v.can_see=c2.checked;say((v.name||v.email)+(c2.checked?' can now see rates':' can no longer see rates'))}})});
+  vs.append(h('label',{style:'flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13.5px;margin:4px 0'},c2,(v.name||v.email)+(v.user_id===uid?' (you)':'')))});
+ if(!(plViewers||[]).length)vs.append(h('div',{class:'hint',text:'Other admins appear here once they have signed up.'}));
+ el.append(fold(ms,'pl-mo',true),fold(os,'pl-of',true),fold(ps,'pl-ppl',!!M.missing.length),fold(vs,'pl-who',false));el.scrollTop=keep}
+function saveRate(pid,key,v){var rt=Object.assign({c:null,s:null,cas:false},rates.get(pid)||{});rt[key]=v;rates.set(pid,rt);drawPL();
+ SB.from('person_rates').upsert({person_id:pid,cost_rate:rt.c,sell_rate:rt.s,casual:!!rt.cas}).select('person_id').then(function(r){var d=ok(r);if(!d||!d.length)throw refused()}).catch(function(e){say("That rate didn't save. Check your connection and try again.");loadRates()})}
 // ---------------------------------------------------------------- leave calendar: who is off, by name
 var lvOn=false,lvYear=null,lvType='all';
 // Leave a person has each working day, paid and unpaid. Leave on a public holiday counts as the holiday, and no day counts for more than a full day.
@@ -956,8 +1052,8 @@ function leaveXlsx(yr,ws,ppl){loadXlsx().then(function(X){var wb=X.utils.book_ne
  var s1=X.utils.aoa_to_sheet([['Leave calendar '+yr+' (days of leave each week, paid and unpaid)'],[]].concat(rows));X.utils.book_append_sheet(wb,s1,'Calendar');
  var t=[['Person','Office','Paid leave days','Unpaid leave days','Public holiday days']];ppl.forEach(function(x){var pd=0,ud=0,hd=0;ws.forEach(function(w){var v=x.lv[w];if(v){pd+=v.paid/8;ud+=v.unpaid/8}var ho=holH.get(x.p.office+'|'+w);if(ho)hd+=Math.min(ho.h,40)/8});t.push([x.p.name,x.p.office,pd,ud,hd])});
  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(t),'By person');X.writeFile(wb,'leave-'+yr+'.xlsx')}).catch(function(){say('The Excel file could not be made. Check your connection and try again.')})}
-document.getElementById('oLv').onclick=function(){lvOn=!lvOn;this.setAttribute('aria-pressed',String(lvOn));if(lvOn&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}if(lvOn){closePop();closeDrawer()}drawLeaveCal()};
-document.getElementById('oRep').onclick=function(){repOn=!repOn;this.setAttribute('aria-pressed',String(repOn));if(repOn&&lvOn){lvOn=false;document.getElementById('oLv').setAttribute('aria-pressed','false');drawLeaveCal()}if(repOn){closePop();closeDrawer();if(SB&&me)loadExtra()}drawReport()};
+document.getElementById('oLv').onclick=function(){setView(lvOn?'sched':'lv')};
+document.getElementById('oRep').onclick=function(){setView(repOn?'sched':'rep')};
 var stores={people:people,projects:projects,bookings:bookings},loadT=null;
 function loadedOnce(){if(got.people&&got.projects&&got.bookings){clearTimeout(loadT);if(!failed&&conn==='ok'&&me)note.hidden=true;setStatus()}}
 // One request returns at most 1,000 rows, so tables are read in pages. Bookings that ended more than a month before the first week shown are left out.
@@ -990,8 +1086,8 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
  SB.auth.signInWithPassword({email:em,password:pw}).then(function(r){giB.disabled=false;if(r.error||!r.data||!r.data.session){giErr.textContent=r.error&&/invalid|credentials/i.test(r.error.message||'')?"That email and password don't match.":down;return}giP.value='';start(r.data.session)},function(){giB.disabled=false;giErr.textContent=down})});
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
-  if(!u){me=false;readOnly=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
+  if(!u){me=false;readOnly=true;isAdmin=false;canRates=false;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;checkRates();if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;

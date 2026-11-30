@@ -960,12 +960,13 @@ var plEdit=false,plOn=false,canRates=false,rates=new Map(),ratesGot=false,plPeri
 function money(v){if(!isFinite(v))return '–';var a=Math.abs(v),s=v<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(2)+'m':a>=1e4?s+Math.round(a/1e3)+'k':a>=1e3?s+(a/1e3).toFixed(1)+'k':s+Math.round(a)}
 function loadRates(){if(!SB||!canRates)return Promise.resolve();return Promise.all([SB.from('person_rates').select('*'),SB.from('pl_months').select('*')]).then(function(rr){var r=rr[0];plMonths=new Map();(ok(rr[1])||[]).forEach(function(x){plMonths.set(String(x.month).slice(0,10),{month:x.month,budget:x.budget==null?null:+x.budget,forecast:x.forecast==null?null:+x.forecast,actual:x.actual==null?null:+x.actual})});var d=ok(r)||[];rates=new Map();d.forEach(function(x){rates.set(x.person_id,{c:x.cost_rate==null?null:+x.cost_rate,s:x.sell_rate==null?null:+x.sell_rate,cas:!!x.casual,ph:x.productive_hours==null?null:+x.productive_hours,bor:!!x.borrowed})});ratesGot=true;if(plOn)drawPL()})}
 function checkRates(){canRates=false;document.getElementById('oPL').hidden=true;if(!SB||!isAdmin)return;SB.rpc('rate_viewers').then(function(r){var d=(r&&r.data)||[];plViewers=d;canRates=d.some(function(x){return x.user_id===uid&&x.can_see});document.getElementById('oPL').hidden=!canRates;if(!canRates&&plOn)setView('sched')},function(){})}
-// Financial years run October to September (DBMG). plPeriod is 'fy' with plFY the starting year, or 'next' for the next 12 months.
+// Years run January to December. plPeriod is 'fy' with plFY the year, or 'next' for the next 12 months.
+// In November and December the page opens on the coming year.
 var plFY=null;
-function fyNow(){var t=new Date(parse(todayIso()));return t.getUTCMonth()>=9?t.getUTCFullYear():t.getUTCFullYear()-1}
+function fyNow(){var t=new Date(parse(todayIso()));return t.getUTCMonth()>=10?t.getUTCFullYear()+1:t.getUTCFullYear()}
 function plRange(){var t=new Date(parse(todayIso())),y=t.getUTCFullYear(),m=t.getUTCMonth();
  if(plPeriod==='next')return{a:iso(Date.UTC(y,m,1)),z:iso(Date.UTC(y,m+12,0)),t:'next 12 months'};
- var fy=plFY==null?fyNow():plFY;return{a:iso(Date.UTC(fy,9,1)),z:iso(Date.UTC(fy+1,8,30)),t:'FY '+fy+'/'+String(fy+1).slice(2),fy:fy}}
+ var fy=plFY==null?fyNow():plFY;return{a:iso(Date.UTC(fy,0,1)),z:iso(Date.UTC(fy,11,31)),t:String(fy),fy:fy}}
 function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z-A)/DAY)+1,mk=[],mi={},i;
  for(i=0;i<nd;i++){var k=iso(A+i*DAY).slice(0,7);if(!(k in mi)){mi[k]=mk.length;mk.push(k)}}
  var NM=mk.length,Z0=function(){return new Float64Array(NM)},T={hc:Z0(),av:Z0(),bill:Z0(),rev:Z0(),sAct:Z0(),sBack:Z0(),sRec:Z0(),sPipe:Z0(),pen:Z0(),pipeB:Z0(),pipe:Z0(),cost:Z0(),ot:Z0(),c85:Z0(),cF:Z0(),pot:Z0(),p85:Z0()},ppl=[],borrowed=[],bp=byPerson(),missing=[],office={},today=todayIso(),recent=addD(today,-90),jobSold={};
@@ -992,7 +993,7 @@ function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z
   var left=Math.max(0,v-(jobSold[id]||0)),end=addD(pr.start_date,dur*7-1),n=wdays(pr.start_date,end);if(!left||!n)return;var per=left*w/n;
   for(var t=Math.max(parse(pr.start_date),A,parse(today)),z=Math.min(parse(end),Z);t<=z;t+=DAY){var ds=iso(t);if(!isWd(ds))continue;var m=mi[ds.slice(0,7)];T.pipe[m]+=per;T.sPipe[m]+=per}});
  return{R0:R0,mk:mk,T:T,ppl:ppl,missing:missing,office:office,borrowed:borrowed}}
-// Revenue forecast against budget, like the DBMG profit and loss dashboard: actual to date, backlog, recent wins (won in the last 90 days) and weighted pipeline
+// Revenue forecast against budget, laid out like the company profit and loss dashboard: actual to date, backlog, recent wins (won in the last 90 days) and weighted pipeline
 function plSummary(M){var T=M.T,mk=M.mk,N=mk.length,act=new Float64Array(N),bud=new Float64Array(N),fc=new Float64Array(N),hasB=false,hasF=false,today=todayIso(),k;
  for(k=0;k<N;k++){var pm=plMonths.get(mk[k]+'-01')||{};act[k]=pm.actual!=null?+pm.actual:T.sAct[k];if(pm.budget!=null){bud[k]=+pm.budget;hasB=true}if(pm.forecast!=null){fc[k]=+pm.forecast;hasF=true}}
  var tot=new Float64Array(N);for(k=0;k<N;k++)tot[k]=act[k]+T.sBack[k]+T.sRec[k]+T.sPipe[k];
@@ -1007,7 +1008,7 @@ function plChart(P){var W=1000,H=300,L=56,R=12,Tp=12,B=28,N=P.mk.length,cw=(W-L-
  for(k=0;k<N;k++){var x=L+k*cw+(cw-bw)/2,base=0;C.forEach(function(c){var v=P[c[0]][k];if(v<=0)return;o.push('<rect x="'+x+'" y="'+y(base+v)+'" width="'+bw+'" height="'+(y(base)-y(base+v))+'" fill="'+c[1]+'"><title>'+mLabel(P.mk[k])+': '+money(v)+'</title></rect>');base+=v});
   o.push('<text x="'+(L+k*cw+cw/2)+'" y="'+(H-8)+'" class="ax" text-anchor="middle">'+mLabel(P.mk[k])+'</text>')}
  function line(arr,col,cls){var pts=[];for(var i=0;i<N;i++)pts.push((L+i*cw+cw/2)+','+y(arr[i]));o.push('<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2.5"/>');for(i=0;i<N;i++)o.push('<circle cx="'+(L+i*cw+cw/2)+'" cy="'+y(arr[i])+'" r="4" fill="'+col+'"><title>'+cls+' '+mLabel(P.mk[i])+': '+money(arr[i])+'</title></circle>')}
- if(P.hasB)line(P.bud,'var(--pl-bud)','Budget');if(P.hasF)line(P.fc,'var(--pl-fc)','Forecast to DBMG');
+ if(P.hasB)line(P.bud,'var(--pl-bud)','Budget');if(P.hasF)line(P.fc,'var(--pl-fc)','Forecast');
  o.push('</svg>');var d=h('div',{class:'plc-w'});d.innerHTML=o.join('');return d}
 function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{class:'rp-s'},h('h3',{text:'Revenue forecast vs budget'}));
  var tot=S(P.tot),bud=S(P.bud),var_=tot-bud;
@@ -1021,11 +1022,11 @@ function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{c
    else tr.append(cell(v?Math.round(v).toLocaleString():(key==='actual'||!key?'':'–')))}
   tr.append(cell(Math.round(S(arr)).toLocaleString()));return tr}
  var wip=new Float64Array(N);for(var i=0;i<N;i++){var pm=plMonths.get(P.mk[i]+'-01')||{};wip[i]=pm.actual!=null?+pm.actual:0}
- var tb=h('tbody',null,moneyRow('Budget',P.bud,false,'budget'),moneyRow('Forecast to DBMG',P.fc,false,'forecast'),plBudEdit?moneyRow('Actual from WIP',wip,false,'actual'):null,
+ var tb=h('tbody',null,moneyRow('Budget',P.bud,false,'budget'),moneyRow('Forecast',P.fc,false,'forecast'),plBudEdit?moneyRow('Actual from WIP',wip,false,'actual'):null,
   h('tr',{class:'sec'},h('td',{class:'l',colspan:String(N+2),text:'Actual and forecast'})),
   moneyRow('Actual',P.act),moneyRow('Backlog',P.back),moneyRow('Recent wins',P.rec),moneyRow('Pipeline',P.pipe),moneyRow('Total actual and forecast revenue',P.tot,true));
  var key=h('div',{class:'la-k'},[['var(--pl-act)','Actual'],['var(--pl-back)','Backlog'],['var(--pl-rec)','Recent wins'],['var(--pl-pipe)','Pipeline']].map(function(c){return h('span',null,h('em',{style:'background:'+c[0]}),c[1])}),
-  P.hasB?h('span',null,h('em',{style:'height:3px;background:var(--pl-bud)'}),'Budget'):null,P.hasF?h('span',null,h('em',{style:'height:3px;background:var(--pl-fc)'}),'Forecast to DBMG'):null);
+  P.hasB?h('span',null,h('em',{style:'height:3px;background:var(--pl-bud)'}),'Budget'):null,P.hasF?h('span',null,h('em',{style:'height:3px;background:var(--pl-fc)'}),'Forecast'):null);
  el.append(tiles,h('div',{class:'quick',style:'margin:10px 0 6px'},h('button',{type:'button',id:'plBud',class:plBudEdit?'primary':null,text:plBudEdit?'Done editing':'Edit budget, forecast and actuals',onclick:function(){plBudEdit=!plBudEdit;drawPL()}}),
   h('span',{class:'hint',text:'Actual is booked hours on won jobs up to today at sell rates, unless you enter the month’s actual from WIP. Recent wins are jobs marked won in the last 90 days.'})),
   h('div',{class:'rp-w'},h('table',{class:'rp-t pl'},h('thead',null,th),tb)),key,plChart(P));
@@ -1038,7 +1039,7 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
  var M=plModel(),T=M.T,S=function(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s};
  var rev=S(T.rev),cost=S(T.cost),ot=S(T.ot),pen=S(T.pen),pipe=S(T.pipe)+S(T.pipeB),av=S(T.av),bill=S(T.bill),p85=S(T.p85),c85=S(T.c85),pot=S(T.pot),cF=S(T.cF);
  el.append(h('div',{class:'rp-h'},h('h2',{text:'Profit and loss, '+M.R0.t}),
-  h('div',{class:'grp'},[fyNow()-1,fyNow(),fyNow()+1].map(function(y){var on=plPeriod==='fy'&&(plFY==null?fyNow():plFY)===y;return h('button',{type:'button','aria-pressed':String(on),text:'FY '+y+'/'+String(y+1).slice(2),onclick:function(){plPeriod='fy';plFY=y;drawPL()}})}).concat([h('button',{type:'button','aria-pressed':String(plPeriod==='next'),text:'Next 12 months',onclick:function(){plPeriod='next';drawPL()}})])),
+  h('div',{class:'grp'},[fyNow()-1,fyNow(),fyNow()+1].map(function(y){var on=plPeriod==='fy'&&(plFY==null?fyNow():plFY)===y;return h('button',{type:'button','aria-pressed':String(on),text:String(y),onclick:function(){plPeriod='fy';plFY=y;drawPL()}})}).concat([h('button',{type:'button','aria-pressed':String(plPeriod==='next'),text:'Next 12 months',onclick:function(){plPeriod='next';drawPL()}})])),
   h('button',{type:'button',text:'Open all',onclick:function(){foldAll(true,'#plv')}}),h('button',{type:'button',text:'Close all',onclick:function(){foldAll(false,'#plv')}})),
   h('p',{class:'hint',text:'Planned from the schedule, not actuals. Cost is fixed: each permanent person costs their semi-burdened rate × 1,500 hours a year (pro rata part time), the hours HR spread the rate over, so it matches their actual yearly cost. It is spread evenly over paid days, less unpaid leave, plus overtime when booked over their available hours. Casuals cost their rate × hours worked. Revenue is billable hours × sell rate; booked work can go over 100%. The forecast is 85% utilisation for everyone; 100% is every available hour billed. Available hours are after public holidays and leave entered in the planner.'}),
   M.missing.length?h('div',{class:'note',style:'border-radius:8px;margin:6px 0',text:M.missing.length+(M.missing.length===1?' person has':' people have')+' no rates yet, so they count as $0: '+M.missing.slice(0,6).join(', ')+(M.missing.length>6?' and '+(M.missing.length-6)+' more':'')+'. Enter them under People and rates below.'}):null);

@@ -9,8 +9,8 @@ window.supabase = (function () {
     'viewer@example.test': { id: 'u-viewer', role: 'viewer', name: 'Vic Viewer' },
     'stranger@example.test': { id: 'u-stranger', role: null, name: '' }
   };
-  var WRITE = { person_rates: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
-  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [] }, holId = 1;
+  var WRITE = { person_rates: ['admin'], pl_months: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
+  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [], pl_months: [] }, holId = 1;
   var RATES = ['u-admin'];  // sign-ins switched on to see rates (private.rate_viewers)
   SEED.forEach(function (pair) {
     var p = pair[0].split('/'), d = pair[1];
@@ -25,6 +25,7 @@ window.supabase = (function () {
   [['Drafting - Struct/Civil', 4000], ['Eng - Struct/Civil', 600], ['Offshore - Chennai', 900], ['Electrical & Controls', 200]].forEach(function (x) { tables.project_demand.push({ project_id: 'pl-1', grp: x[0], hours: x[1] }); });
   tables.settings.push({ key: 'hiring', value: { short_fte: 1, min_weeks: 8, firm_win: 0.6, lead_weeks: 10, cover_fte: 0.5, spare_util: 0.7, spare_weeks: 6, near_weeks: 8, spare_horizon: 16 } });
   tables.settings.push({ key: 'bands', value: { 'default': [0.85, 1.05], 'Offshore - Chennai': [0.5, 0.75], 'Chennai': [0.5, 0.75] } });
+  tables.settings.push({ key: 'estimate', value: { inhouse_share: 0.8, blended_rate: 173, split: { 'PM & Admin': 0.081, 'Leads & General Eng': 0.073, 'Eng - Struct/Civil': 0.137, 'Eng - Mech/Piping/Process': 0.069, 'Drafting - Struct/Civil': 0.374, 'Drafting - Piping/Mech/Process': 0.098, 'Offshore - Chennai': 0.152, 'Electrical & Controls': 0.017 } } });
   Object.keys(USERS).forEach(function (e) { var u = USERS[e]; if (u.role) tables.app_users.push({ user_id: u.id, email: e, name: u.name, role: u.role }); });
 
   var session = null, authSubs = [], handlers = [], statusCb = null;
@@ -41,14 +42,14 @@ window.supabase = (function () {
     if (!session) return denied;
     if (s.op === 'select') {
       var out = !r ? [] : rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
-      if (s.t === 'person_rates' && RATES.indexOf(session.user.id) < 0) out = [];
+      if ((s.t === 'person_rates' || s.t === 'pl_months') && RATES.indexOf(session.user.id) < 0) out = [];
       if (s.t === 'app_users' && r !== 'admin') out = out.filter(function (x) { return x.user_id === session.user.id; });
       out = copy(out);
       if (s.rng) out = out.slice(s.rng[0], s.rng[1] + 1);
       return { data: s.single ? (out[0] || null) : out, error: null };
     }
-    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0 && (s.t !== 'person_rates' || RATES.indexOf(session.user.id) >= 0);
-    var key = s.t === 'person_rates' ? 'person_id' : 'id';
+    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0 && ((s.t !== 'person_rates' && s.t !== 'pl_months') || RATES.indexOf(session.user.id) >= 0);
+    var key = s.t === 'person_rates' ? 'person_id' : s.t === 'pl_months' ? 'month' : 'id';
     if (s.op === 'upsert' || s.op === 'insert') {
       if (!may) return denied;
       var done = s.rows.map(function (row) {

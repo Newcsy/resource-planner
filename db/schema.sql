@@ -301,3 +301,21 @@ as $$ begin
 end $$;
 revoke execute on function public.rate_viewers(), public.set_rate_viewer(uuid, boolean) from public, anon;
 grant execute on function public.rate_viewers(), public.set_rate_viewer(uuid, boolean) to authenticated;
+
+-- Pipeline close-off and the profit and loss summary
+alter table public.projects drop constraint if exists projects_status_check;
+alter table public.projects add constraint projects_status_check check (status in ('confirmed', 'pipeline', 'lost'));
+alter table public.projects add column won_on date, add column closed_on date;
+create table public.pl_months (
+  month      date primary key check (extract(day from month) = 1),
+  budget     numeric check (budget >= 0),     -- budget by month (AUD)
+  forecast   numeric check (forecast >= 0),   -- forecast to DBMG by month (AUD)
+  actual     numeric check (actual >= 0),     -- actual revenue from WIP; when blank the page uses booked hours
+  updated_at timestamptz not null default now(),
+  updated_by uuid
+);
+create trigger pl_months_touch before insert or update on public.pl_months for each row execute function private.touch();
+alter table public.pl_months enable row level security;
+grant select, insert, update, delete on public.pl_months to authenticated;
+create policy pl_months_all on public.pl_months for all to authenticated
+  using ((select private.can_see_rates())) with check ((select private.can_see_rates()));

@@ -19,7 +19,7 @@ window.supabase = (function () {
     else if (p[0] === 'bookings') tables.bookings.push({ id: p[1], person_id: d.p, project_id: d.j, start_date: d.s, end_date: d.e, hours_day: d.h, pencilled: d.t === 'p', notes: d.n || null, billable: !d.nb });
     else if (pair[0] === 'meta/holidays') d.items.forEach(function (it) { tables.holidays.push({ id: holId++, office: it.office, day: it.d || null, week: it.w || null, hours: it.h || 8, name: it.name, source: it.src || null, needs_check: !!it.check }); });
   });
-  tables.person_rates.push({ person_id: 's01', cost_rate: 90, sell_rate: 185, casual: false }, { person_id: 's02', cost_rate: 70, sell_rate: 150, casual: false }, { person_id: 's05', cost_rate: 25, sell_rate: 60, casual: false });
+  tables.person_rates.push({ person_id: 's01', cost_rate: 90, sell_rate: 185, casual: false, productive_hours: 1496 }, { person_id: 's02', cost_rate: 70, sell_rate: 150, casual: false }, { person_id: 's05', cost_rate: 25, sell_rate: 60, casual: false });
   // A made-up pipeline job that needs more drafting than the sample team has, so the report has something to flag.
   tables.projects.push({ id: 'pl-1', job_no: '26-9999', name: '26-9999 Big Pipeline Job', client: 'Sample Client', kind: 'job', status: 'pipeline', color: 5, archived: false, value_aud: 2000000, win_prob: 0.8, start_date: '2026-12-07', duration_weeks: 20, hours_basis: 'priced', include: true });
   [['Drafting - Struct/Civil', 4000], ['Eng - Struct/Civil', 600], ['Offshore - Chennai', 900], ['Electrical & Controls', 200]].forEach(function (x) { tables.project_demand.push({ project_id: 'pl-1', grp: x[0], hours: x[1] }); });

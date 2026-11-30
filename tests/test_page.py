@@ -404,6 +404,15 @@ def main():
         pg.wait_for_timeout(150)
         r = last('person_rates')['rows'][0]
         check('profit and loss: a rate saves', [r['person_id'], r['sell_rate']], ['s03', 170])
+        def alex_cost():
+            row = pg.locator('#plv details[data-k="pl-ppl"] tbody tr', has_text='Alex Reed')
+            v = row.locator('td').nth(8).inner_text().replace('$', '').replace(',', '')
+            return float(v[:-1]) * 1000 if v.endswith('k') else float(v[:-1]) * 1e6 if v.endswith('m') else float(v)
+        cost_a = alex_cost()
+        pg.fill('#plv input[aria-label="Productive hours a year for Alex Reed"]', ''); pg.dispatch_event('#plv input[aria-label="Productive hours a year for Alex Reed"]', 'change')
+        pg.wait_for_timeout(150)
+        cost_b = alex_cost()
+        check('profit and loss: permanent cost spread over productive hours', abs(cost_a / cost_b - 1496 / 2080) < 0.01, True)
         check('profit and loss: by month and by office', all(x in pg.inner_text('#plv') for x in ['Revenue booked', 'Margin on booked work', 'By office', 'Perth']), True)
         pg.click('#oSched')
         check('profit and loss: closes', pg.locator('#plv').is_visible(), False)

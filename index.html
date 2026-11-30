@@ -219,7 +219,7 @@ body.navmin #oFold .ic{transform:rotate(180deg)}
 .bar-top h1#pgT{white-space:nowrap;font:600 18px/1.2 var(--cond);margin:0 6px 0 0}
 #rep,#lvv,#plv{left:var(--sw)!important}
 #plv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#plv[hidden]{display:none}
-.rate{width:78px!important;text-align:right;padding:3px 6px}
+.rate{width:72px!important;text-align:right;padding:3px 6px}
 .rp-t.pl td:first-child{white-space:nowrap}
 body[data-view=pl] .bar-top>:not(#pgT){display:none}
 body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):not(#oLeave):not(.spacer){display:none}
@@ -915,7 +915,7 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
 // (public holidays and paid leave are paid); casuals only for the hours they are booked. Planned figures from the schedule, not actuals.
 var plOn=false,canRates=false,rates=new Map(),ratesGot=false,plPeriod='next',plViewers=null;
 function money(v){if(!isFinite(v))return '–';var a=Math.abs(v),s=v<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(2)+'m':a>=1e4?s+Math.round(a/1e3)+'k':a>=1e3?s+(a/1e3).toFixed(1)+'k':s+Math.round(a)}
-function loadRates(){if(!SB||!canRates)return Promise.resolve();return SB.from('person_rates').select('*').then(function(r){var d=ok(r)||[];rates=new Map();d.forEach(function(x){rates.set(x.person_id,{c:x.cost_rate==null?null:+x.cost_rate,s:x.sell_rate==null?null:+x.sell_rate,cas:!!x.casual})});ratesGot=true;if(plOn)drawPL()})}
+function loadRates(){if(!SB||!canRates)return Promise.resolve();return SB.from('person_rates').select('*').then(function(r){var d=ok(r)||[];rates=new Map();d.forEach(function(x){rates.set(x.person_id,{c:x.cost_rate==null?null:+x.cost_rate,s:x.sell_rate==null?null:+x.sell_rate,cas:!!x.casual,ph:x.productive_hours==null?null:+x.productive_hours})});ratesGot=true;if(plOn)drawPL()})}
 function checkRates(){canRates=false;document.getElementById('oPL').hidden=true;if(!SB||!isAdmin)return;SB.rpc('rate_viewers').then(function(r){var d=(r&&r.data)||[];plViewers=d;canRates=d.some(function(x){return x.user_id===uid&&x.can_see});document.getElementById('oPL').hidden=!canRates;if(!canRates&&plOn)setView('sched')},function(){})}
 function plRange(){var t=new Date(parse(todayIso())),y=t.getUTCFullYear(),m=t.getUTCMonth(),fy=m>=6?y:y-1;
  if(plPeriod==='fy')return{a:iso(Date.UTC(fy,6,1)),z:iso(Date.UTC(fy+1,5,30)),t:'FY '+fy+'–'+String(fy+1).slice(2)};
@@ -931,7 +931,7 @@ function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z
    for(var q=a0;q<=z0;q++){if(kk==='leave'){dl[q]+=v;if(isUnpaid(pr))du[q]+=v}else if(kk==='admin'||b.nb)dn[q]+=v;else if(b.t==='p')dp[q]+=v;else if(pipe)dpp[q]+=v*w;else dj[q]+=v}});
   var o={id:id,p:p,rt:rt,av:0,bill:0,rev:0,pen:0,cost:0,pot:0},lo=band(p.group)[0];
   for(var q=0;q<nd;q++){var ds=iso(A+q*DAY),wd=new Date(A+q*DAY).getUTCDay();if(wd===0||wd===6)continue;var m=mi[ds.slice(0,7)],hol=holD.has(p.office+'|'+ds),c=hol?0:f8,l=Math.min(c,dl[q]),un=Math.min(l,du[q]),av=c-l,sh=f8?av/f8:0;
-   var paid=cas?(dj[q]+dp[q]*0+dn[q]+dpp[q])*sh:Math.max(0,f8-un);var cst=paid*cost;T.cost[m]+=cst;o.cost+=cst;
+   var paid=cas?(dj[q]+dn[q]+dpp[q])*sh:Math.max(0,f8-un);var cst=paid*cost*(cas||!rt.ph?1:rt.ph/(2080*fteOf(p)));T.cost[m]+=cst;o.cost+=cst;
    if(ov)continue;
    var bj=dj[q]*sh,rv=bj*sell,pv=dp[q]*sh*sell,ppv=dpp[q]*sh*sell;T.av[m]+=av;T.bill[m]+=bj;T.rev[m]+=rv;T.pen[m]+=pv;T.pipeB[m]+=ppv;T.pot[m]+=av*sell;T.tgt[m]+=av*lo*sell;o.av+=av;o.bill+=bj;o.rev+=rv;o.pen+=pv;o.pot+=av*sell}
   for(var mm=0;mm<NM;mm++)T.hc[mm]+=ov?0:fteOf(p);
@@ -949,7 +949,7 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
  el.append(h('div',{class:'rp-h'},h('h2',{text:'Profit and loss, '+M.R0.t}),
   h('div',{class:'grp'},[['next','Next 12 months'],['fy','This financial year'],['fy1','Next financial year']].map(function(o){return h('button',{type:'button','aria-pressed':String(plPeriod===o[0]),text:o[1],onclick:function(){plPeriod=o[0];drawPL()}})})),
   h('button',{type:'button',text:'Open all',onclick:function(){foldAll(true,'#plv')}}),h('button',{type:'button',text:'Close all',onclick:function(){foldAll(false,'#plv')}})),
-  h('p',{class:'hint',text:'Planned from the schedule, not actuals. Revenue is billable hours on won jobs after leave and public holidays, at each person’s sell rate. Cost is paid hours at each person’s cost rate: permanent staff for every working day except unpaid leave, casuals only for hours booked. Non-billable and admin time costs but earns nothing.'}),
+  h('p',{class:'hint',text:'Planned from the schedule, not actuals. Revenue is billable hours on won jobs after leave and public holidays, at each person’s sell rate. Cost uses each person’s semi-burdened cost rate: permanent staff cost the rate × their productive hours a year, spread evenly over paid days (less unpaid leave); casuals cost the rate × hours booked. Non-billable and admin time costs but earns nothing.'}),
   M.missing.length?h('div',{class:'note',style:'border-radius:8px;margin:6px 0',text:M.missing.length+(M.missing.length===1?' person has':' people have')+' no rates yet, so they count as $0: '+M.missing.slice(0,6).join(', ')+(M.missing.length>6?' and '+(M.missing.length-6)+' more':'')+'. Enter them under People and rates below.'}):null);
  function kt(lbl,val,sub,cls){return h('div',{class:'tile'},h('small',{text:lbl}),h('b',{class:cls||null,text:val}),sub?h('small',{text:sub}):null)}
  var gm=rev-cost,gp=rev?gm/rev:NaN,fm=rev+pen+pipe-cost;
@@ -981,12 +981,12 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
  // people and rates
  var pb=h('tbody'),pl2=M.ppl.slice().sort(function(a,b){return officeRank(a.p.office)-officeRank(b.p.office)||String(a.p.name).localeCompare(String(b.p.name))});
  pl2.forEach(function(o){var rt=rates.get(o.id)||{},ov=o.p.group===OVER;
-  function inp(key,ph){var x=h('input',{type:'number',min:'0',max:'2000',step:'1',class:'rate',value:rt[key]==null?'':String(rt[key]),placeholder:ph,'aria-label':(key==='c'?'Cost rate for ':'Sell rate for ')+o.p.name});x.addEventListener('change',function(){saveRate(o.id,key,x.value===''?null:+x.value)});return x}
+  function inp(key,ph){var x=h('input',{type:'number',min:'0',max:key==='ph'?'2080':'2000',step:key==='ph'?'0.1':'1',class:'rate',value:rt[key]==null?'':String(rt[key]),placeholder:ph,'aria-label':(key==='c'?'Cost rate for ':'Sell rate for ')+o.p.name});x.setAttribute('aria-label',(key==='c'?'Cost rate for ':key==='s'?'Sell rate for ':'Productive hours a year for ')+o.p.name);x.addEventListener('change',function(){saveRate(o.id,key,x.value===''?null:+x.value)});return x}
   var cb=h('input',{type:'checkbox','aria-label':'Casual: '+o.p.name});cb.checked=!!rt.cas;cb.addEventListener('change',function(){saveRate(o.id,'cas',cb.checked)});
-  var m2=o.rev-o.cost;pb.append(h('tr',null,h('td',{class:'l',text:o.p.name}),h('td',{class:'l',text:o.p.office+(ov?' · overhead':'')}),h('td',null,inp('c','cost')),h('td',null,ov?h('span',{class:'hint',text:'–'}):inp('s','sell')),h('td',{style:'text-align:center'},cb),
+  var m2=o.rev-o.cost;pb.append(h('tr',null,h('td',{class:'l',text:o.p.name}),h('td',{class:'l',text:o.p.office+(ov?' · overhead':'')}),h('td',null,inp('c','cost')),h('td',null,rt.cas?h('span',{class:'hint',text:'casual'}):inp('ph','2080')),h('td',null,ov?h('span',{class:'hint',text:'–'}):inp('s','sell')),h('td',{style:'text-align:center'},cb),
    cell(ov?'':o.av?pct(o.bill/o.av):'–',ov||!o.av?null:uclass(o.bill/o.av,o.p.group)),cell(money(o.rev)),cell(money(o.cost)),cell(money(m2),m2<0?'crit':null)))});
- var ps=h('section',{class:'rp-s'},h('h3',{text:'People and rates'}),h('p',{text:'Rates are $ an hour, AUD. Changes save straight away and update the figures. Tick Casual for people paid only for the hours they work.'}),
-  h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{class:'l',text:'Person'}),h('th',{class:'l',text:'Office'}),h('th',{text:'Cost $/h'}),h('th',{text:'Sell $/h'}),h('th',{text:'Casual'}),h('th',{text:'Utilisation'}),h('th',{text:'Revenue'}),h('th',{text:'Cost'}),h('th',{text:'Margin'}))),pb)));
+ var ps=h('section',{class:'rp-s'},h('h3',{text:'People and rates'}),h('p',{text:'Rates are $ an hour, AUD. Cost is the semi-burdened rate; productive hours a year is what that rate is spread over (blank means 2,080). Changes save straight away. Tick Casual for people paid only for the hours they work.'}),
+  h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{class:'l',text:'Person'}),h('th',{class:'l',text:'Office'}),h('th',{text:'Cost $/h'}),h('th',{text:'Productive h/yr'}),h('th',{text:'Sell $/h'}),h('th',{text:'Casual'}),h('th',{text:'Utilisation'}),h('th',{text:'Revenue'}),h('th',{text:'Cost'}),h('th',{text:'Margin'}))),pb)));
  // who can see this page
  var vs=h('section',{class:'rp-s'},h('h3',{text:'Who can see rates'}),h('p',{text:'Only admins you switch on here can see this page and the rates. Other admins and leads never see them.'}));
  (plViewers||[]).forEach(function(v){var c2=h('input',{type:'checkbox','aria-label':'Can see rates: '+(v.name||v.email)});c2.checked=!!v.can_see;c2.disabled=v.user_id===uid;
@@ -994,8 +994,8 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
   vs.append(h('label',{style:'flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13.5px;margin:4px 0'},c2,(v.name||v.email)+(v.user_id===uid?' (you)':'')))});
  if(!(plViewers||[]).length)vs.append(h('div',{class:'hint',text:'Other admins appear here once they have signed up.'}));
  el.append(fold(ms,'pl-mo',true),fold(os,'pl-of',true),fold(ps,'pl-ppl',!!M.missing.length),fold(vs,'pl-who',false));el.scrollTop=keep}
-function saveRate(pid,key,v){var rt=Object.assign({c:null,s:null,cas:false},rates.get(pid)||{});rt[key]=v;rates.set(pid,rt);drawPL();
- SB.from('person_rates').upsert({person_id:pid,cost_rate:rt.c,sell_rate:rt.s,casual:!!rt.cas}).select('person_id').then(function(r){var d=ok(r);if(!d||!d.length)throw refused()}).catch(function(e){say("That rate didn't save. Check your connection and try again.");loadRates()})}
+function saveRate(pid,key,v){var rt=Object.assign({c:null,s:null,cas:false,ph:null},rates.get(pid)||{});rt[key]=v;rates.set(pid,rt);drawPL();
+ SB.from('person_rates').upsert({person_id:pid,cost_rate:rt.c,sell_rate:rt.s,casual:!!rt.cas,productive_hours:rt.ph}).select('person_id').then(function(r){var d=ok(r);if(!d||!d.length)throw refused()}).catch(function(e){say("That rate didn't save. Check your connection and try again.");loadRates()})}
 // ---------------------------------------------------------------- leave calendar: who is off, by name
 var lvOn=false,lvYear=null,lvType='all';
 // Leave a person has each working day, paid and unpaid. Leave on a public holiday counts as the holiday, and no day counts for more than a full day.

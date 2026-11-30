@@ -194,8 +194,32 @@ details.fold .ft{font:600 16px/1.2 var(--cond)}
 details.fold[open]>summary+*{margin-top:12px}
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line-soft);color:var(--muted)}.badge.crit{background:var(--crit-bg);color:var(--crit)}.badge.warn{background:var(--warn-bg);color:var(--warn)}
 .rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
-#oAcct{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#oAcct[hidden]{display:none}
+:root{--sw:208px}
+body{padding-left:var(--sw)}
+body.navmin{--sw:60px}
+#side{position:fixed;left:0;top:0;bottom:0;width:var(--sw);z-index:25;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:12px 10px;box-sizing:border-box;overflow:hidden}
+.sd-h{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:2px 6px 14px}
+.sd-t{font:600 16px/1.15 var(--cond)}
+.sd-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:14px 10px 4px}
+.nv{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:8px;padding:8px 10px;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap;cursor:pointer}
+.nv span{overflow:hidden;text-overflow:ellipsis}
+.nv:hover{background:var(--line-soft)}
+.nv[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nv[hidden]{display:none}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#oLeave .ic{width:15px;height:15px;margin:-2px 4px -3px -2px}
+#oFold .ic{transition:transform .15s}
+body.navmin .nv span,body.navmin .sd-l,body.navmin .sd-t,body.navmin .sd-h .pill{display:none}
+body.navmin .sd-h{padding:2px 0 10px;align-items:center}
+body.navmin .nv{justify-content:center;padding:9px 0}
+body.navmin #oFold .ic{transform:rotate(180deg)}
+.bar-top{flex-wrap:nowrap}
+#fText{flex:0 1 180px;min-width:90px}
+@media (max-width:1450px){.bar-top .grp>span{display:none}}
+.bar-top h1#pgT{white-space:nowrap;font:600 18px/1.2 var(--cond);margin:0 6px 0 0}
+#rep,#lvv{left:var(--sw)!important}
+body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):not(#oLeave):not(.spacer){display:none}
+@media (max-width:900px){body:not(.navwide){--sw:60px}body:not(.navwide) .nv span,body:not(.navwide) .sd-l,body:not(.navwide) .sd-t,body:not(.navwide) .sd-h .pill{display:none}body:not(.navwide) .nv{justify-content:center;padding:9px 0}}
 .key{display:flex;gap:14px;align-items:center;padding:7px 16px;font-size:13px;color:var(--muted);background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
 .key span{display:inline-flex;align-items:center;gap:6px}
 .key em{display:inline-block;width:22px;height:12px;border-radius:3px;font-style:normal}
@@ -204,17 +228,28 @@ details.fold[open]>summary+*{margin-top:12px}
 </style>
 </head>
 <body>
+<nav id="side" aria-label="Main">
+  <div class="sd-h"><b class="sd-t">Design Resource<br>Planner</b><span id="status" class="pill">Loading</span></div>
+  <button id="oSched" class="nv" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"/><path d="M6 14h6M10 17h7"/></svg><span>Schedule</span></button>
+  <button id="oLv" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2"/></svg><span>Leave calendar</span></button>
+  <button id="oRep" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Report</span></button>
+  <div class="sd-l">Set up</div>
+  <button id="oProj" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projects</span></button>
+  <button id="oPeople" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 4.6 1.8 5.3 5"/></svg><span>People</span></button>
+  <button id="oHol" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg><span>Holidays</span></button>
+  <div class="spacer"></div>
+  <button id="oAcct" class="nv" hidden title="Your account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg><span id="oAcctN"></span></button>
+  <button id="oFold" class="nv" aria-label="Narrow the menu" title="Narrow the menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Narrow menu</span></button>
+</nav>
 <header class="bar-top">
-  <h1>Design Resource Planner</h1>
-  <span id="status" class="pill">Loading</span>
+  <h1 id="pgT">Schedule</h1>
   <div class="grp"><button id="bPrev" aria-label="Earlier weeks">&#9664;</button><button id="bToday">This week</button><button id="bNext" aria-label="Later weeks">&#9654;</button></div>
   <div class="grp"><span>Group by</span><button id="gOffice" aria-pressed="true">Office</button><button id="gGroup" aria-pressed="false">Discipline</button></div>
   <div class="grp"><span>Zoom</span><button id="zS" aria-pressed="false">S</button><button id="zM" aria-pressed="true">M</button><button id="zL" aria-pressed="false">L</button></div>
   <select id="fOffice" aria-label="Filter by office"><option value="">All offices</option></select>
   <input id="fText" type="search" placeholder="Find a person or job" aria-label="Find a person or job" style="width:180px">
   <div class="spacer"></div>
-  <button id="oLeave" hidden>Add leave</button><button id="oLv" aria-pressed="false">Leave calendar</button><button id="oRep" aria-pressed="false" hidden>Report</button><button id="oProj">Projects</button><button id="oPeople">People</button><button id="oHol">Holidays</button>
-  <button id="oAcct" hidden></button>
+  <button id="oLeave" class="primary" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add leave</button>
 </header>
 <div id="note" class="note" hidden></div>
 <main id="sc" tabindex="-1"><div id="grid"></div></main>
@@ -224,9 +259,8 @@ details.fold[open]>summary+*{margin-top:12px}
   <span><em style="background:var(--c0);opacity:.6;outline:1.5px dashed var(--ink);outline-offset:-2px"></em>Pencilled</span>
   <span><em style="background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px);border:1px solid var(--line)"></em>Leave or public holiday</span>
   <span><em style="background:var(--crit-bg)"></em>Booked over a full day</span>
-  <span>Bar height = hours a day. Drag the bottom edge to change it.</span>
   <span><em style="background:var(--good-bg)"></em>Utilisation on target: 85–105%, Chennai 50–75%. Amber under, red over</span>
-  <span>Drag across empty days to book. Drag a bar to move it or change who it's for. Drag its ends to stretch it. Click a bar to edit.</span>
+  <span title="Drag across empty days to book. Drag a bar to move it or give it to someone else. Drag its ends to stretch it. Drag its bottom edge to change the hours a day. Click a bar to edit.">Drag to book, move or stretch · bar height is hours a day, drag its bottom edge to change it</span>
 </footer>
 <section id="rep" aria-label="Report" hidden></section>
 <section id="lvv" aria-label="Leave calendar" hidden></section>
@@ -510,14 +544,22 @@ function placePop(x,y){pop.style.left='8px';pop.style.top='8px';var r=pop.getBou
  if(px+r.width>W-8)px=x-r.width-12;if(px<8)px=Math.max(8,W-r.width-8);if(py+r.height>Hh-8)py=Hh-r.height-8;if(py<8)py=8;pop.style.left=Math.round(px)+'px';pop.style.top=Math.round(py)+'px'}
 pop.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.tagName==='INPUT'&&ev.target.type!=='checkbox'){ev.preventDefault();var b=pop.querySelector('button.primary');if(b)b.click()}});
 
-function closeDrawer(){dr.hidden=true;dr.textContent='';drawer=null}
-function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer()}
+function closeDrawer(){dr.hidden=true;dr.textContent='';drawer=null;syncNav()}
+function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer();syncNav()}
+// The side menu shows where you are: the schedule, the leave calendar or the report, plus any set-up panel that is open.
+function syncNav(){var v=repOn?'rep':lvOn?'lv':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
+ P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
+ document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':'Schedule'}
+document.getElementById('oSched').onclick=function(){var ch=repOn||lvOn;repOn=false;lvOn=false;closePop();closeDrawer();drawReport();drawLeaveCal();if(ch)renderNow();syncNav()};
+(function(){var k='planner-nav',v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==='min')document.body.classList.add('navmin');if(v==='wide')document.body.classList.add('navwide');
+ document.getElementById('oFold').onclick=function(){var narrow=document.body.classList.contains('navmin')||(window.innerWidth<=900&&!document.body.classList.contains('navwide'));
+  document.body.classList.toggle('navmin',!narrow);document.body.classList.toggle('navwide',narrow);try{localStorage.setItem(k,narrow?'wide':'min')}catch(e){}var f=this;f.title=f.ariaLabel=narrow?'Narrow the menu':'Widen the menu'}})();
 function nextWorkday(){var t=parse(todayIso());do{t+=DAY}while([0,6].indexOf(new Date(t).getUTCDay())>=0);return iso(t)}
 function drawDrawer(){if(!drawer)return;drawer.refresh=null;setTimeout(function(){var n=dr.querySelector('.li.new');if(n)n.scrollIntoView({block:'center'})},0);var tab=drawer.tab,opt=drawer.opt,body=h('div',{class:'dr-b'}),title={projects:'Projects',people:'People',holidays:'Public holidays',account:'Your sign-in',leave:'Leave',person:'Person'}[tab];
  dr.textContent='';dr.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';dr.append(h('div',{class:'dr-h'},h('h2',{id:'drT',text:title,style:'flex:1'}),h('button',{class:'quiet','aria-label':'Close',text:'✕',onclick:closeDrawer})),body);
  if(tab==='projects')drawProjects(body,opt);else if(tab==='people')drawPeople(body,opt);else if(tab==='account')drawAccount(body);else if(tab==='leave')drawLeave(body,opt);else if(tab==='person')drawPerson(body,opt);else drawHolidays(body);dr.hidden=false}
 function drawAccount(body){var roles={admin:'Admin',lead:'Lead',viewer:'View only'},p1=h('input',{id:'acP1',type:'password',autocomplete:'new-password'}),p2=h('input',{id:'acP2',type:'password',autocomplete:'new-password'}),err=h('div',{class:'err'});
- body.append(h('div',{class:'li'},h('div',null,h('b',{text:me?me.name:'Not on the planner’s list'}),h('small',{text:[me?me.email:acctB.textContent,me?roles[me.role]:''].filter(Boolean).join(' · ')}))));
+ body.append(h('div',{class:'li'},h('div',null,h('b',{text:me?me.name:'Not on the planner’s list'}),h('small',{text:[me?me.email:document.getElementById('oAcctN').textContent,me?roles[me.role]:''].filter(Boolean).join(' · ')}))));
  body.append(h('div',{class:'card'},h('h2',{text:'Change password'}),h('label',null,'New password',p1),h('label',null,'New password again',p2),err,h('div',{class:'acts'},h('button',{class:'primary',type:'button',text:'Save password',onclick:function(){
   if(p1.value.length<10){err.textContent='Use at least 10 characters.';return}if(p1.value!==p2.value){err.textContent="The two passwords don't match.";return}err.textContent='';
   SB.auth.updateUser({password:p1.value}).then(function(r){if(r.error){err.textContent=/weak|short|least|different/i.test(r.error.message||'')?'Choose a longer or different password.':"That didn't save. Try again.";return}p1.value='';p2.value='';say('Password changed')},function(){err.textContent="That didn't save. Try again."})}}))));
@@ -801,7 +843,7 @@ function fold(sec,key,def,badge,bcls){var h3=sec.querySelector('h3'),d=h('detail
  d.append(h('summary',null,h('span',{class:'ft',text:h3?h3.textContent:key}),badge!=null&&badge!==''?h('span',{class:'badge'+(bcls?' '+bcls:''),text:String(badge)}):null));if(h3)h3.remove();
  while(sec.firstChild)d.append(sec.firstChild);d.addEventListener('toggle',function(){repFold[key]=d.open;try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}});return d}
 function foldAll(open){[].forEach.call(document.querySelectorAll('#rep details.fold'),function(d){d.open=open;repFold[d.dataset.k]=open});try{localStorage.setItem('planner-fold',JSON.stringify(repFold))}catch(e){}}
-function drawReport(){var el=document.getElementById('rep');if(!repOn||!isAdmin){el.hidden=true;return}
+function drawReport(){var el=document.getElementById('rep');syncNav();if(!repOn||!isAdmin){el.hidden=true;return}
  var keep=el.scrollTop,R=repModel(),mode=repMode,H=R.H,mm=months(R),wk=[],i;for(i=0;i<12;i++)wk.push({t:fmt(R.ws[i]),ix:[i]});var mc=mm.map(function(m){return{t:mLabel(m.k),ix:m.ix}});
  el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
  el.append(h('div',{class:'rp-h'},h('h2',{text:'Utilisation, hiring and risks'}),h('div',{class:'grp'},h('span',null,'Pipeline'),MODES.map(function(o){return h('button',{type:'button','aria-pressed':String(mode===o[0]),text:o[1],onclick:function(){repMode=o[0];drawReport()}})})),h('button',{type:'button',text:'Open all',onclick:function(){foldAll(true)}}),h('button',{type:'button',text:'Close all',onclick:function(){foldAll(false)}}),h('button',{type:'button',text:'Download for Excel',onclick:function(){download(repModel(),mc)}})),
@@ -866,7 +908,7 @@ function leaveByDay(pid){var p=people.get(pid)||{},f8=full(p)/5,day={};bookings.
  Object.keys(day).forEach(function(ds){var o=day[ds],cap=holD.has(p.office+'|'+ds)?0:f8,t=o.paid+o.unpaid,s=t>cap?(t?cap/t:0):1;o.paid*=s;o.unpaid*=s;o.full=cap>0&&t>=cap-0.01;if(o.paid+o.unpaid<=0)delete day[ds]});return day}
 function leaveByWeek(pid,byDay){var m={},day=byDay||leaveByDay(pid);Object.keys(day).forEach(function(ds){var o=day[ds],w=monday(ds),x=m[w]||(m[w]={paid:0,unpaid:0});x.paid+=o.paid;x.unpaid+=o.unpaid});return m}
 function officeRank(o){var i=OFFICES.indexOf(o);return i<0?OFFICES.length:i}
-function drawLeaveCal(){var el=document.getElementById('lvv');if(!lvOn){el.hidden=true;return}
+function drawLeaveCal(){var el=document.getElementById('lvv');syncNav();if(!lvOn){el.hidden=true;return}
  var keepT=el.scrollTop,keepL=(el.querySelector('.rp-w.cal')||{}).scrollLeft||0,yr=lvYear||+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',today=todayIso();
  var w0=monday(Y0);if(w0<Y0)w0=addW(w0,1);var ws=[];for(var w=w0;w<=Y1;w=addW(w,1))ws.push(w);
  var ppl=[];people.forEach(function(p,id){if(!p.archived&&(!fOffice||p.office===fOffice))var ld=leaveByDay(id);ppl.push({id:id,p:p,ld:ld,lv:leaveByWeek(id,ld)})});
@@ -948,8 +990,8 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
  SB.auth.signInWithPassword({email:em,password:pw}).then(function(r){giB.disabled=false;if(r.error||!r.data||!r.data.session){giErr.textContent=r.error&&/invalid|credentials/i.test(r.error.message||'')?"That email and password don't match.":down;return}giP.value='';start(r.data.session)},function(){giB.disabled=false;giErr.textContent=down})});
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
-  if(!u){me=false;readOnly=true;acctB.textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');acctB.textContent=me.name;acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
+  if(!u){me=false;readOnly=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;

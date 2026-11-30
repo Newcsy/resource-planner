@@ -221,7 +221,11 @@ body.navmin #oFold .ic{transform:rotate(180deg)}
 #fText{flex:0 1 180px;min-width:90px}
 @media (max-width:1450px){.bar-top .grp>span{display:none}}
 .bar-top h1#pgT{white-space:nowrap;font:600 18px/1.2 var(--cond);margin:0 6px 0 0}
-#rep,#lvv,#plv{left:var(--sw)!important}
+#rep,#lvv,#plv,#ppv{left:var(--sw)!important}
+#ppv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#ppv[hidden]{display:none}
+body[data-view=pp] .bar-top>:not(#pgT){display:none}
+.pp-t td{padding:3px 4px;vertical-align:middle}.pp-t th{white-space:nowrap}.pp-i{border:1px solid transparent;background:transparent;padding:3px 5px;border-radius:5px;font:inherit;font-size:12.5px;color:var(--ink);text-align:inherit}.pp-i:hover{border-color:var(--line)}.pp-i:focus{border-color:var(--accent);background:var(--panel);outline:none}.pp-n{width:210px;font-weight:500}
+.pp-t td:nth-child(5) .pp-i,.pp-t td:nth-child(6) .pp-i,.pp-t td:nth-child(8) .pp-i{text-align:right}.pp-a{display:flex;gap:4px;align-items:center;white-space:nowrap}.pp-a button{padding:3px 8px;font-size:12px}.pp-a .won{background:var(--good-bg);color:var(--good);border-color:transparent}
 #plv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#plv[hidden]{display:none}
 .rp-t tr.muted td{color:var(--muted)}
 .rp-t.pl tr.sec td{padding-top:14px;font:600 12px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:none!important}
@@ -250,6 +254,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
   <button id="oSched" class="nv" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"/><path d="M6 14h6M10 17h7"/></svg><span>Schedule</span></button>
   <button id="oLv" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v15H3zM3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17h2"/></svg><span>Leave calendar</span></button>
   <button id="oRep" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Report</span></button>
+  <button id="oPP" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Pipeline</span></button>
   <button id="oPL" class="nv" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.6-1.5-2.2-2.5-4.5-2.5-2.8 0-4.5 1.4-4.5 3.3 0 4.4 9.3 2.6 9.3 7.2 0 1.9-1.9 3.5-4.8 3.5-2.4 0-4.2-1-4.9-2.7"/></svg><span>Profit and loss</span></button>
   <div class="sd-l">Set up</div>
   <button id="oProj" class="nv" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z"/></svg><span>Projects</span></button>
@@ -283,6 +288,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
 <section id="rep" aria-label="Report" hidden></section>
 <section id="lvv" aria-label="Leave calendar" hidden></section>
 <section id="plv" aria-label="Profit and loss" hidden></section>
+<section id="ppv" aria-label="Pipeline" hidden></section>
 <div id="pop" role="dialog" aria-modal="false" aria-labelledby="popT" hidden></div>
 <aside id="dr" aria-labelledby="drT" hidden></aside>
 <div id="toast" role="status" hidden></div>
@@ -360,9 +366,9 @@ function say(msg,undo){clearTimeout(toastT);toast.textContent='';toast.append(h(
 var T={
  people:{to:function(d){return{name:d.name,role:d.role||'',office:d.office,grp:d.group,fte:d.fte==null?1:+d.fte,sort:d.order==null?null:+d.order,archived:!!d.archived}},
   from:function(r){var d={name:r.name,role:r.role||'',office:r.office,group:r.grp,fte:+r.fte,order:r.sort};if(r.archived)d.archived=true;return d}},
- projects:{to:function(d){var r={name:d.name,client:d.client||'',kind:d.kind||'job',status:d.status||'confirmed',color:+d.color||0,archived:!!d.archived};['job_no','value_aud','win_prob','start_date','duration_weeks','hours_basis','include','won_on','closed_on'].forEach(function(k){if(k in d)r[k]=d[k]});return r},
+ projects:{to:function(d){var r={name:d.name,client:d.client||'',kind:d.kind||'job',status:d.status||'confirmed',color:+d.color||0,archived:!!d.archived};['job_no','value_aud','win_prob','start_date','duration_weeks','hours_basis','include','won_on','closed_on','category'].forEach(function(k){if(k in d)r[k]=d[k]});return r},
   from:function(r){var d={name:r.name,client:r.client||'',kind:r.kind,status:r.status,color:r.color};if(r.archived)d.archived=true;
-   ['job_no','value_aud','win_prob','start_date','duration_weeks','hours_basis','won_on','closed_on'].forEach(function(k){if(r[k]!=null)d[k]=r[k]});d.include=r.include!==false;return d}},
+   ['job_no','value_aud','win_prob','start_date','duration_weeks','hours_basis','won_on','closed_on','category'].forEach(function(k){if(r[k]!=null)d[k]=r[k]});d.include=r.include!==false;return d}},
  bookings:{to:function(d){return{person_id:d.p,project_id:d.j,start_date:d.s,end_date:d.e,hours_day:+d.h,pencilled:d.t==='p',notes:d.n||null,billable:!d.nb}},
   from:function(r){var d={p:r.person_id,j:r.project_id,s:r.start_date,e:r.end_date,h:+r.hours_day,t:r.pencilled?'p':'c'};if(r.notes)d.n=r.notes;if(r.billable===false)d.nb=true;if(r.updated_by)d.by=r.updated_by;if(r.updated_at)d.at=Date.parse(r.updated_at);return d}}
 };
@@ -392,7 +398,7 @@ function removeBooking(id){var prev=bookings.get(id);if(!prev)return;var lv=(pro
 function refreshDrawer(){if(!drawer)return;if(drawer.refresh){drawer.refresh();return}if(!drawer.opt.edit)drawDrawer()}
 
 function schedule(){if(drag){pending=true;return}if(schedule.q)return;
- var run=function(){if(!schedule.q)return;cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0;render();if(repOn)drawReport();if(lvOn)drawLeaveCal();if(plOn)drawPL()};
+ var run=function(){if(!schedule.q)return;cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0;render();if(repOn)drawReport();if(lvOn)drawLeaveCal();if(plOn)drawPL();if(ppOn)drawPP()};
  schedule.q={a:requestAnimationFrame(run),t:setTimeout(run,60)}}
 function renderNow(){if(schedule.q){cancelAnimationFrame(schedule.q.a);clearTimeout(schedule.q.t);schedule.q=0}if(!drag){render();if(repOn)drawReport()}}
 function visible(){var q=fText.trim().toLowerCase(),bp=q?byPerson():null,arr=[];people.forEach(function(p,id){if(p.archived)return;if(fOffice&&p.office!==fOffice)return;if(q){var hit=(p.name+' '+(p.role||'')+' '+(p.group||'')).toLowerCase().indexOf(q)>=0;if(!hit)hit=(bp.get(id)||[]).some(function(b){var pr=projects.get(b.j);return pr&&((pr.name||'')+' '+(pr.client||'')).toLowerCase().indexOf(q)>=0});if(!hit)return}arr.push(Object.assign({id:id},p))});
@@ -567,13 +573,14 @@ pop.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.tagNa
 function closeDrawer(){dr.hidden=true;dr.textContent='';drawer=null;syncNav()}
 function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer();syncNav()}
 // The side menu shows where you are: the schedule, the leave calendar or the report, plus any set-up panel that is open.
-function syncNav(){var v=repOn?'rep':lvOn?'lv':plOn?'pl':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
- P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oPL',v==='pl');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
- document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':v==='pl'?'Profit and loss':'Schedule'}
-function setView(v){var was=repOn||lvOn||plOn;if(v!=='pl')plEdit=false;repOn=v==='rep';lvOn=v==='lv';plOn=v==='pl';closePop();if(drawer)closeDrawer();drawReport();drawLeaveCal();drawPL();if(v==='sched'&&was)renderNow();
- if((v==='rep'||v==='pl')&&SB&&me)loadExtra();if(v==='pl')loadRates();syncNav()}
+function syncNav(){var v=repOn?'rep':lvOn?'lv':plOn?'pl':ppOn?'pp':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
+ P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oPL',v==='pl');P('oPP',v==='pp');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
+ document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':v==='pl'?'Profit and loss':v==='pp'?'Pipeline':'Schedule'}
+function setView(v){var was=repOn||lvOn||plOn||ppOn;if(v!=='pl')plEdit=false;repOn=v==='rep';lvOn=v==='lv';plOn=v==='pl';ppOn=v==='pp';closePop();if(drawer)closeDrawer();drawReport();drawLeaveCal();drawPL();drawPP();if(v==='sched'&&was)renderNow();
+ if((v==='rep'||v==='pl'||v==='pp')&&SB&&me)loadExtra();if(v==='pl')loadRates();syncNav()}
 document.getElementById('oSched').onclick=function(){setView('sched')};
 document.getElementById('oPL').onclick=function(){setView(plOn?'sched':'pl')};
+document.getElementById('oPP').onclick=function(){setView(ppOn?'sched':'pp')};
 (function(){var k='planner-nav',v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==='min')document.body.classList.add('navmin');if(v==='wide')document.body.classList.add('navwide');
  document.getElementById('oFold').onclick=function(){var narrow=document.body.classList.contains('navmin')||(window.innerWidth<=900&&!document.body.classList.contains('navwide'));
   document.body.classList.toggle('navmin',!narrow);document.body.classList.toggle('navwide',narrow);try{localStorage.setItem(k,narrow?'wide':'min')}catch(e){}var f=this;f.title=f.ariaLabel=narrow?'Narrow the menu':'Widen the menu'}})();
@@ -606,14 +613,14 @@ function drawProjects(body,opt){var counts=new Map();bookings.forEach(function(b
   var dem0=demand.get(opt.edit)||{},hin={},basis=p.hours_basis||null,hrsBox=h('div',{class:'pj-hrs'}),hrsTot=h('div',{class:'hint'});
   var DG=GROUPS.filter(function(g){return g!==OVER});
   DG.forEach(function(g){var x=h('input',{type:'number',min:'0',step:'10',value:dem0[g]?String(Math.round(dem0[g])):'','aria-label':'Hours: '+g});x.addEventListener('input',function(){basis='priced';sumH()});hin[g]=x;hrsBox.append(h('label',null,g,x))});
-  function sumH(){var t=0;DG.forEach(function(g){t+=+hin[g].value||0});hrsTot.textContent=t?Math.round(t).toLocaleString()+' DBMV hours'+(basis==='estimated'?' (estimated from value)':''):'No hours yet. Enter them from the pricing schedule, or estimate them from the value.'}
+  function sumH(){var t=0;DG.forEach(function(g){t+=+hin[g].value||0});hrsTot.textContent=t?Math.round(t).toLocaleString()+' in-house hours'+(basis==='estimated'?' (estimated from value)':''):'No hours yet. Enter them from the pricing schedule, or estimate them from the value.'}
   function estimate(){var v=+val.value||0,E=settings.estimate||{};if(!v||!E.blended_rate){err.textContent='Enter a value first.';return}var tot=v*(E.inhouse_share||0.8)/E.blended_rate;DG.forEach(function(g){var s=(E.split||{})[g]||0;hin[g].value=s?String(Math.round(tot*s)):''});basis='estimated';err.textContent='';sumH()}
   sumH();
   var pipeBox=h('div',{class:'card pj-pipe'},h('h3',{text:'Value and pipeline'}),
    h('div',{class:'two'},h('label',null,'Job number',jn),h('label',null,'Value (AUD)',val)),
    h('div',{class:'two'},h('label',null,'Win chance (%)',win),h('label',null,'Start',sd)),
    h('div',{class:'two'},h('label',null,'Duration (weeks)',wk),h('label',{style:'flex-direction:row;align-items:center;gap:8px;margin-top:18px'},inc,'Include in forecasts')),
-   isAdmin?h('div',null,h('div',{class:'lbl',style:'margin-top:6px',text:'DBMV hours by group'}),hrsBox,h('div',{class:'quick'},h('button',{type:'button',text:'Estimate from value',onclick:estimate}),hrsTot)):h('div',{class:'hint',text:'An admin enters the priced hours.'}),
+   isAdmin?h('div',null,h('div',{class:'lbl',style:'margin-top:6px',text:'In-house hours by group'}),hrsBox,h('div',{class:'quick'},h('button',{type:'button',text:'Estimate from value',onclick:estimate}),hrsTot)):h('div',{class:'hint',text:'An admin enters the priced hours.'}),
    !isNew&&p.status==='pipeline'?h('div',{class:'quick',style:'margin-top:8px'},
     h('button',{type:'button',class:'primary',id:'pjWon',text:'Mark won',onclick:function(){st.value='confirmed';win.value='100';p.won_on=todayIso();doSave('Marked won: it now counts as booked work and a recent win')}}),
     h('button',{type:'button',class:'danger',id:'pjLost',text:'Mark lost',onclick:function(){st.value='lost';p.closed_on=todayIso();doSave('Marked lost and closed off')}})):null);
@@ -919,7 +926,7 @@ function drawReport(){var el=document.getElementById('rep');syncNav();if(!repOn|
  var ss=h('section',{class:'rp-s'},h('h3',{text:'Spare people by month (average FTE a week; negative means short)'}),h('p',{text:'Against 100% of available hours, and 75% for Chennai.'}),spareTable(R,mode,mc));
  var ws=h('section',{class:'rp-s'},h('h3',{text:'Utilisation by week, next 12 weeks'}),utilTable(R,mode,wk,'Group'));
  // pipeline
- var ps=h('section',{class:'rp-s'},h('h3',{text:'Pipeline jobs'}),h('p',{text:'Switch a job off to see the load without it. Hours are DBMV hours from the pricing schedule, or estimated from the value. Unbooked is what has not yet been booked to people.'}));
+ var ps=h('section',{class:'rp-s'},h('h3',{text:'Pipeline jobs'}),h('p',{text:'Switch a job off to see the load without it. Hours are in-house hours from the pricing schedule, or estimated from the value. Unbooked is what has not yet been booked to people.'}));
  var pb=h('tbody');R.jobs.forEach(function(j){var cb=h('input',{type:'checkbox','aria-label':'Include '+j.pr.name});cb.checked=j.on;cb.disabled=readOnly;cb.onchange=function(){var v=cb.checked,pr=projects.get(j.id);pr.include=v;schedule();SB.from('projects').update({include:v}).eq('id',j.id).select('id').then(function(r){var d=ok(r);if(!d||!d.length)throw refused();say(v?'Job switched on':'Job switched off')}).catch(function(e){pr.include=!v;fail(e)})};
   pb.append(h('tr',{style:j.on?null:'opacity:.45'},h('td',null,cb),h('td',{class:'l',text:j.pr.name}),h('td',{class:'l',text:j.pr.client||''}),cell(j.pr.value_aud!=null?'$'+Math.round(j.pr.value_aud/1000).toLocaleString()+'k':''),cell(pct(j.win)),cell(j.start?fmtY(j.start):''),cell(j.dur?j.dur+' wk':''),cell(Math.round(j.tot).toLocaleString()+' h'),cell(Math.round(j.unbooked).toLocaleString()+' h'),cell(j.pr.hours_basis==='priced'?'Priced':'Estimate')))});
  ps.append(h('div',{class:'rp-w'},h('table',{class:'rp-t'},h('thead',null,h('tr',null,h('th',{text:'On'}),h('th',{class:'l',text:'Job'}),h('th',{class:'l',text:'Client'}),h('th',{text:'Value'}),h('th',{text:'Win'}),h('th',{text:'Start'}),h('th',{text:'Length'}),h('th',{text:'Hours'}),h('th',{text:'Unbooked'}),h('th',{text:'From'}))),pb)));
@@ -951,10 +958,57 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
   var wk=[['Group'].concat(R.ws.slice(0,12).map(function(w){return fmtY(w)}))];R.G.forEach(function(g){var m=R.M[g],r=[g];for(var i=0;i<12;i++)r.push(m.avail[i]>0?Math.round(R.dem(g,i,mode)/m.avail[i]*1000)/1000:null);wk.push(r)});
   var hrs=[['Flag','Group','FTE short: average','FTE short: peak','People to hire','Hours short','First week','Last week','Start recruiting by','Driven by']];hiring(R).forEach(function(x){hrs.push([x.flag,x.g,Math.round(x.avg*10)/10,Math.round(x.pk*10)/10,x.flag==='Hire'?toHire(x):null,x.flag==='Spare'?null:Math.round(x.hrs),fmtY(R.ws[x.a]),fmtY(R.ws[x.b]),x.flag==='Hire'?fmtY(x.by):'',x.jobs.join('; ')])});
   var rk=[['Risk','Detail']];risks(R).forEach(function(x){x.d.forEach(function(d){rk.push([x.t,d])})});
-  var pl=[['Job','Client','Value (AUD)','Win chance','Start','Weeks','DBMV hours','Unbooked hours','Hours from','Included']];R.jobs.forEach(function(j){pl.push([j.pr.name,j.pr.client||'',j.pr.value_aud,j.win,j.start?fmtY(j.start):'',j.dur||null,Math.round(j.tot),Math.round(j.unbooked),j.pr.hours_basis==='priced'?'Pricing schedule':'Estimate from value',j.on?'Yes':'No'])});
+  var pl=[['Job','Client','Value (AUD)','Win chance','Start','Weeks','In-house hours','Unbooked hours','Hours from','Included']];R.jobs.forEach(function(j){pl.push([j.pr.name,j.pr.client||'',j.pr.value_aud,j.win,j.start?fmtY(j.start):'',j.dur||null,Math.round(j.tot),Math.round(j.unbooked),j.pr.hours_basis==='priced'?'Pricing schedule':'Estimate from value',j.on?'Yes':'No'])});
   sheet('Utilisation by month',u,'0%');sheet('Spare FTE by month',sp,'0.0');sheet('Hours of work by month',dem,'#,##0');sheet('Utilisation next 12 weeks',wk,'0%');sheet('Hiring requirements',hrs);sheet('Risks',rk);sheet('Pipeline jobs',pl);
   X.writeFile(wb,'resource-report-'+todayIso()+'.xlsx')}).catch(function(){say('The Excel file could not be made. Check your connection and try again.')})}
 
+// ---------------------------------------------------------------- pipeline (sales opportunities), admins
+// One row per opportunity. Edits save as you go. Hours by group follow the value while they are estimated; priced hours are kept.
+var ppOn=false,ppF='open',ppSort={k:'start_date',d:1},ppQ='',ppNew=null;
+var CATS=['Non-process Infrastructure','Mining and Refineries','Manufacturing and Warehouses','Oil and Gas','Water and Wastewater','Ports and Rail','Power and Energy','Other'];
+function ppRows(){var out=[],q=ppQ.trim().toLowerCase();projects.forEach(function(p,id){if((p.kind||'job')!=='job')return;
+  var ok2=ppF==='all'?(p.status==='pipeline'||p.status==='lost'||!!p.won_on):ppF==='open'?p.status==='pipeline'&&!p.archived:ppF==='won'?p.status==='confirmed'&&!!p.won_on:p.status==='lost';
+  if(!ok2)return;if(q&&(p.name+' '+(p.client||'')+' '+(p.category||'')+' '+(p.job_no||'')).toLowerCase().indexOf(q)<0)return;out.push({id:id,p:p})});
+ var k=ppSort.k,d=ppSort.d,val=function(o){var p=o.p;return k==='weighted'?(+p.value_aud||0)*(+p.win_prob||0):k==='hours'?ppHours(o.id):p[k]==null?'':p[k]};
+ out.sort(function(a,b){var x=val(a),y=val(b);if(typeof x==='number'||typeof y==='number'){x=+x||0;y=+y||0;return (x-y)*d}return String(x).localeCompare(String(y))*d||String(a.p.name).localeCompare(String(b.p.name))});return out}
+function ppHours(id){var d=demand.get(id)||{},t=0;Object.keys(d).forEach(function(g){t+=+d[g]||0});return t}
+function ppEstimate(id,value){var E=settings.estimate||{};if(!value||!E.blended_rate)return Promise.resolve();var tot=value*(E.inhouse_share||0.8)/E.blended_rate,rows=[],m={};
+ GROUPS.forEach(function(g){var s=(E.split||{})[g]||0;if(s){var v=Math.round(tot*s);rows.push({project_id:id,grp:g,hours:v});m[g]=v}});demand.set(id,m);
+ return SB.from('project_demand').upsert(rows).select('project_id').then(function(r){ok(r)})}
+function savePP(id,patch,msg){var p0=projects.get(id)||{},d=Object.assign({},p0,patch);projects.set(id,d);
+ var reEst=isAdmin&&'value_aud' in patch&&d.hours_basis!=='priced'&&+d.value_aud>0;if(reEst)d.hours_basis='estimated';
+ put('projects/'+id,d).then(function(){return reEst?ppEstimate(id,+d.value_aud):null}).then(function(){if(msg)say(msg)},fail);drawPP();schedule()}
+function drawPP(){var el=document.getElementById('ppv');syncNav();if(!ppOn||!isAdmin){el.hidden=true;return}
+ var keep=el.scrollTop;el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
+ var rows=ppRows(),tv=0,tw=0;rows.forEach(function(o){tv+=+o.p.value_aud||0;tw+=(+o.p.value_aud||0)*(+o.p.win_prob||0)});
+ var srch=h('input',{type:'search',placeholder:'Search opportunities','aria-label':'Search opportunities',value:ppQ,style:'width:220px'});srch.addEventListener('input',function(){ppQ=srch.value;var s=srch.selectionStart;drawPP();var n=document.querySelector('#ppv input[type=search]');n.focus();n.setSelectionRange(s,s)});
+ el.append(h('div',{class:'rp-h'},h('h2',{text:'Pipeline'}),
+  h('div',{class:'grp'},[['open','Open'],['won','Won'],['lost','Lost'],['all','All']].map(function(o){return h('button',{type:'button','aria-pressed':String(ppF===o[0]),text:o[1],onclick:function(){ppF=o[0];drawPP()}})})),
+  srch,h('button',{type:'button',class:'primary',id:'ppAdd',text:'+ New opportunity',onclick:function(){var id=rid('j'),d={name:'New opportunity',client:'',kind:'job',status:'pipeline',color:nextColor(),win_prob:0.5,start_date:addW(THIS,4),duration_weeks:12,include:true,value_aud:null,category:null};
+   projects.set(id,d);ppF='open';ppNew=id;put('projects/'+id,d).then(function(){say('Opportunity added')},fail);drawPP()}})),
+  h('p',{class:'hint',text:rows.length+(rows.length===1?' opportunity':' opportunities')+' · '+money(tv)+' unweighted · '+money(tw)+' weighted by win chance. Edits save as you go. Open opportunities with a value, win chance, start and duration feed the report and the profit and loss. Hours by group follow the value until priced hours are entered (choose Hours).'}));
+ var cols=[['name','Opportunity'],['job_no','Job no.'],['client','Client'],['value_aud','Value'],['win_prob','Win %'],['weighted','Weighted'],['duration_weeks','Weeks'],['start_date','Start'],['category','Category'],['hours','In-house hours'],['include','Incl.'],[null,'']];
+ var th=h('tr',null,h('th',{text:'#'}),cols.map(function(c){var on=ppSort.k===c[0];return h('th',{class:c[0]==='name'||c[0]==='client'||c[0]==='category'||c[0]==='job_no'?'l':null,style:c[0]?'cursor:pointer':null,'aria-sort':on?(ppSort.d>0?'ascending':'descending'):null,title:c[0]?'Sort':null,onclick:c[0]?function(){ppSort={k:c[0],d:on?-ppSort.d:1};drawPP()}:null,text:c[1]+(on?(ppSort.d>0?' ↑':' ↓'):'')})}));
+ var dl=h('datalist',{id:'ppCats'},CATS.map(function(c){return h('option',{value:c})}));
+ var tb=h('tbody');rows.forEach(function(o,i){var p=o.p,id=o.id,open=p.status==='pipeline';
+  function inp(key,type,attrs,toVal,fromVal){var x=h('input',Object.assign({type:type,class:'pp-i','aria-label':key+' for '+p.name,value:fromVal?fromVal(p[key]):(p[key]==null?'':String(p[key]))},attrs||{}));
+   x.addEventListener('change',function(){var v=x.value===''?null:(toVal?toVal(x.value):x.value);if(key==='name'&&!v){x.value=p.name;return}var pt={};pt[key]=v;savePP(id,pt)});return x}
+  var inc=h('input',{type:'checkbox','aria-label':'Include in forecasts: '+p.name});inc.checked=p.include!==false;inc.addEventListener('change',function(){savePP(id,{include:inc.checked})});
+  var hrs=ppHours(id),w=(+p.value_aud||0)*(+p.win_prob||0);
+  var acts=open?h('div',{class:'pp-a'},h('button',{type:'button',class:'quiet',text:'Hours',title:'Hours by group and colour',onclick:function(){openDrawer('projects',{edit:id})}}),h('button',{type:'button',class:'won',text:'Won',onclick:function(){savePP(id,{status:'confirmed',win_prob:1,won_on:todayIso(),archived:false},p.name+' marked won')}}),h('button',{type:'button',class:'quiet',text:'Lost',onclick:function(){savePP(id,{status:'lost',archived:true,closed_on:todayIso()},p.name+' marked lost')}}))
+   :h('div',{class:'pp-a'},h('span',{class:'hint',text:p.status==='lost'?'Lost '+(p.closed_on?fmt(p.closed_on):''):'Won '+(p.won_on?fmt(p.won_on):'')}),h('button',{type:'button',class:'quiet',text:'Reopen',onclick:function(){savePP(id,{status:'pipeline',archived:false,closed_on:null,won_on:null,win_prob:p.status==='confirmed'?0.9:(+p.win_prob||0.5)},p.name+' back in the pipeline')}}));
+  var nameI=inp('name','text',{class:'pp-i pp-n'});if(ppNew===id)setTimeout(function(){nameI.focus();nameI.select()},0);
+  tb.append(h('tr',{class:open?null:'muted',data:{id:id,name:p.name}},h('td',{class:'hint',text:String(i+1)}),h('td',{class:'l'},nameI),h('td',{class:'l'},inp('job_no','text',{placeholder:'–',style:'width:64px'})),h('td',{class:'l'},inp('client','text',{style:'width:130px'})),
+   h('td',null,inp('value_aud','text',{inputmode:'numeric',style:'width:92px'},function(v){var n=+String(v).replace(/[^0-9.]/g,'');return isFinite(n)?n:null},function(v){return v==null?'':Math.round(+v).toLocaleString()})),
+   h('td',null,inp('win_prob','number',{min:'0',max:'100',step:'5',style:'width:56px'},function(v){return Math.max(0,Math.min(100,+v))/100},function(v){return v==null?'':String(Math.round(+v*1000)/10)})),
+   cell(w?money(w):''),h('td',null,inp('duration_weeks','number',{min:'1',max:'260',step:'1',style:'width:52px'},function(v){return Math.round(+v)})),
+   h('td',null,inp('start_date','date',{style:'width:122px'})),h('td',{class:'l'},inp('category','text',{list:'ppCats',style:'width:170px'})),
+   cell(hrs?Math.round(hrs).toLocaleString()+(p.hours_basis==='estimated'?' est.':''):'–'),h('td',{style:'text-align:center'},inc),h('td',null,acts)))});
+ ppNew=null;
+ var tot=h('tr',{class:'tot'},h('td'),h('td',{class:'l',text:'Total'}),h('td'),h('td'),cell(money(tv)),h('td'),cell(money(tw)),h('td'),h('td'),h('td'),h('td'),h('td'),h('td'));
+ el.append(dl,h('div',{class:'rp-w'},h('table',{class:'rp-t pp-t'},h('thead',null,th),tb,rows.length?h('tfoot',null,tot):null)));
+ if(!rows.length)el.append(h('div',{class:'hint',style:'margin-top:10px',text:ppF==='open'?'No open opportunities. Choose + New opportunity to add one.':'Nothing here yet.'}));
+ el.scrollTop=keep}
 // ---------------------------------------------------------------- profit and loss (admins switched on to see rates only)
 // Revenue = billable hours actually available to work (after leave and public holidays) x the person's sell rate.
 // Cost = hours the person is paid x their cost rate: permanent staff are paid for every working day except unpaid leave
@@ -970,7 +1024,7 @@ function fyNow(){var t=new Date(parse(todayIso()));return t.getUTCMonth()>=10?t.
 function plRange(){var t=new Date(parse(todayIso())),y=t.getUTCFullYear(),m=t.getUTCMonth();
  if(plPeriod==='next')return{a:iso(Date.UTC(y,m,1)),z:iso(Date.UTC(y,m+12,0)),t:'next 12 months'};
  var fy=plFY==null?fyNow():plFY;return{a:iso(Date.UTC(fy,0,1)),z:iso(Date.UTC(fy,11,31)),t:String(fy),fy:fy}}
-// In-house share of pipeline value (the rest goes to subconsultants) and the margin DBMV keeps on subconsultant work
+// In-house share of pipeline value (the rest goes to subconsultants) and the margin we keep on subconsultant work
 function plInhouse(){var e=settings.estimate||{};return e.inhouse_share!=null?+e.inhouse_share:0.8}
 var SUB_MARGIN=0.10;
 function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z-A)/DAY)+1,mk=[],mi={},i;
@@ -995,7 +1049,7 @@ function plModel(){var R0=plRange(),A=parse(R0.a),Z=parse(R0.z),nd=Math.round((Z
    o.av+=av;o.bill+=bj;o.rev+=rv;o.pen+=pv;o.pot+=av*sell;o.p85+=av*0.85*sell}
   for(var mm=0;mm<NM;mm++)T.hc[mm]+=ov?0:fteOf(p);
   var of=office[p.office]||(office[p.office]={rev:0,cost:0,cF:0,c85:0,pot:0,p85:0,bill:0,av:0});['rev','cost','cF','c85','pot','p85','bill','av'].forEach(function(k){of[k]+=o[k]});ppl.push(o)});
- // Only DBMV's in-house share of a pipeline job's value is work the team delivers; the rest (EI&C and other subconsultants) is passed through.
+ // Only in-house's in-house share of a pipeline job's value is work the team delivers; the rest (EI&C and other subconsultants) is passed through.
  var IN=plInhouse();
  projects.forEach(function(pr,id){if(pr.status!=='pipeline'||pr.archived||pr.include===false||(pr.kind&&pr.kind!=='job'))return;var v=+pr.value_aud||0,w=+pr.win_prob||0,dur=+pr.duration_weeks||0;if(!v||!w||!pr.start_date||!dur)return;
   var left=Math.max(0,v-(jobSold[id]||0)),end=addD(pr.start_date,dur*7-1),n=wdays(pr.start_date,end);if(!left||!n)return;var per=left*w/n;
@@ -1025,9 +1079,9 @@ function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{c
  var tiles=h('div',{class:'tiles rp-k sm'},
   kt('Actual and forecast',money(tot),P.hasB?(tot>=bud?money(tot-bud)+' over':money(bud-tot)+' under')+' budget of '+money(bud):'no budget entered yet'),
   kt('Team can bill at 100%',money(cap100),(Math.round(hcAvg*10)/10)+' FTE; '+money(cap)+' at 85%'),
-  kt(gap>=0?'DBMV work above 100% capacity':'Capacity to spare at 100%',money(Math.abs(gap)),gap>=0?'about '+(Math.round(fteAvg*10)/10)+' extra FTE on average, after the team is fully used':'room for about '+(Math.round(-fteAvg*10)/10)+' FTE of extra work',gap>=0?'warn':'good'),
+  kt(gap>=0?'In-house work above 100% capacity':'Capacity to spare at 100%',money(Math.abs(gap)),gap>=0?'about '+(Math.round(fteAvg*10)/10)+' extra FTE on average, after the team is fully used':'room for about '+(Math.round(-fteAvg*10)/10)+' FTE of extra work',gap>=0?'warn':'good'),
   kt('Booked (actual, backlog, wins)',money(S(P.act)+S(P.back)+S(P.rec)),pct(cap?(S(P.act)+S(P.back)+S(P.rec))/cap:NaN)+' of team capacity'),
-  kt('Pipeline (weighted)',money(S(P.pipe)+S(P.sub)),money(S(P.pipe))+' DBMV work, '+money(S(P.sub))+' subconsultants'+(P.cover?'; months cover '+(P.cover.back+P.cover.rec+P.cover.pipe).toFixed(2):'')));
+  kt('Pipeline (weighted)',money(S(P.pipe)+S(P.sub)),money(S(P.pipe))+' in-house work, '+money(S(P.sub))+' subconsultants'+(P.cover?'; months cover '+(P.cover.back+P.cover.rec+P.cover.pipe).toFixed(2):'')));
  var th=h('tr',null,h('th',{class:'l',text:''}),P.mk.map(function(k){return h('th',{text:mLabel(k)})}),h('th',{text:'Total'}));
  function k$(v){return v?money(v).replace('$',''):''}
  function moneyRow(lbl,arr,opt){opt=opt||{};var tr=h('tr',opt.cls?{class:opt.cls}:null,h('td',{class:'l',text:lbl}));for(var i=0;i<N;i++){var v=arr[i];
@@ -1038,17 +1092,17 @@ function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{c
  var gc=function(v){return v>0.5?'warn':v<-0.5?'good':null},sgn=function(v){return v?(v>0?'+':'−')+money(Math.abs(v)).replace('$',''):''};
  var tb=h('tbody',null,
   (P.hasB||plBudEdit)?moneyRow('Budget',P.bud,{key:'budget'}):null,(P.hasF||plBudEdit)?moneyRow('Forecast',P.fc,{key:'forecast'}):null,plBudEdit?moneyRow('Actual from WIP',wip,{key:'actual'}):null,
-  moneyRow('Actual',P.act),moneyRow('Backlog',P.back),moneyRow('Recent wins',P.rec),moneyRow('Pipeline, DBMV work (weighted)',P.pipe),moneyRow('Pipeline, subconsultants (weighted)',P.sub),moneyRow('Total',P.tot,{cls:'tot'}),
+  moneyRow('Actual',P.act),moneyRow('Backlog',P.back),moneyRow('Recent wins',P.rec),moneyRow('Pipeline, in-house work (weighted)',P.pipe),moneyRow('Pipeline, subconsultants (weighted)',P.sub),moneyRow('Total',P.tot,{cls:'tot'}),
   h('tr',{class:'sec'},h('td',{class:'l',colspan:String(N+2),text:'Current team ('+(Math.round(hcAvg*10)/10)+' FTE)'})),
   moneyRow('Team can bill at 85%',P.cap),
   moneyRow('Team can bill at 100%',P.cap100),
-  moneyRow('DBMV work above (+) or below 100% capacity',P.gap,{fmt:sgn,c:gc,cls:'tot'}),
+  moneyRow('In-house work above (+) or below 100% capacity',P.gap,{fmt:sgn,c:gc,cls:'tot'}),
   moneyRow('Extra FTE needed (+) or spare',P.fte,{fmt:function(v){return Math.abs(v)<0.05?'':(v>0?'+':'−')+Math.abs(Math.round(v*10)/10)},c:gc,tfmt:function(){return (fteAvg>0?'+':'−')+Math.abs(Math.round(fteAvg*10)/10)+' avg'}}));
- var key=h('div',{class:'la-k'},[['var(--pl-act)','Actual'],['var(--pl-back)','Backlog'],['var(--pl-rec)','Recent wins'],['var(--pl-pipe)','Pipeline, DBMV work'],['var(--pl-sub)','Pipeline, subconsultants']].map(function(c){return h('span',null,h('em',{style:'background:'+c[0]}),c[1])}),
+ var key=h('div',{class:'la-k'},[['var(--pl-act)','Actual'],['var(--pl-back)','Backlog'],['var(--pl-rec)','Recent wins'],['var(--pl-pipe)','Pipeline, in-house work'],['var(--pl-sub)','Pipeline, subconsultants']].map(function(c){return h('span',null,h('em',{style:'background:'+c[0]}),c[1])}),
   h('span',null,h('em',{style:'height:0;border-top:2px dashed var(--pl-cap);background:none'}),'Team capacity at 100%'),P.hasB?h('span',null,h('em',{style:'height:3px;background:var(--pl-bud)'}),'Budget'):null,P.hasF?h('span',null,h('em',{style:'height:3px;background:var(--pl-fc)'}),'Forecast'):null);
  var cw=(document.getElementById('plv').clientWidth||1200)-140;
  el.append(tiles,key,plChart(P,cw),h('div',{class:'quick',style:'margin:10px 0 4px'},h('button',{type:'button',id:'plBud',class:plBudEdit?'primary':null,text:plBudEdit?'Done editing':'Edit budget, forecast and actuals',onclick:function(){plBudEdit=!plBudEdit;drawPL()}}),
-  h('span',{class:'hint',text:'$ in thousands (k) or millions (m). Actual is booked hours on won jobs to today at sell rates, unless a WIP actual is entered. Team capacity is available hours × sell rates; extra FTE is only counted once the team is at 100%. Pipeline is split: '+pct(plInhouse())+' of each job\u2019s value is DBMV work, the rest subconsultants (EI&C and others). Capacity and extra FTE count DBMV work only.'})),
+  h('span',{class:'hint',text:'$ in thousands (k) or millions (m). Actual is booked hours on won jobs to today at sell rates, unless a WIP actual is entered. Team capacity is available hours × sell rates; extra FTE is only counted once the team is at 100%. Pipeline is split: '+pct(plInhouse())+' of each job\u2019s value is in-house work, the rest subconsultants (EI&C and others). Capacity and extra FTE count in-house work only.'})),
   h('div',{class:'rp-w'},h('table',{class:'rp-t pl sm'},h('thead',null,th),tb)));
  return el}
 function savePLMonth(month,key,v){var pm=Object.assign({month:month,budget:null,forecast:null,actual:null},plMonths.get(month)||{});pm[key]=v;plMonths.set(month,pm);drawPL();
@@ -1093,10 +1147,10 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
   row('Margin',mB,money,mc,true),
   row('Margin %',mB,ratio(mB,T.rev,rev-cost,rev)),
   row('+ Pencilled',T.pen,money),
-  row('+ Pipeline, DBMV work (weighted)',pipeAll,money),
+  row('+ Pipeline, in-house work (weighted)',pipeAll,money),
   row('+ Pipeline, subconsultant work (weighted)',subRev,money),
   row('− Subconsultant cost ('+pct(1-SUB_MARGIN)+' of their revenue)',subCost,function(v){return v?money(v):''}),
-  row('− Cost to deliver DBMV work above 100% capacity ('+pct(cRatio)+' of that revenue)',xCost,function(v){return v?money(v):''}),
+  row('− Cost to deliver in-house work above 100% capacity ('+pct(cRatio)+' of that revenue)',xCost,function(v){return v?money(v):''}),
   row('Margin with pencilled and pipeline',mA,money,mc,true),
   grp('Forecast at 85% utilisation'),
   row('Revenue',T.p85,money),
@@ -1222,8 +1276,8 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
  SB.auth.signInWithPassword({email:em,password:pw}).then(function(r){giB.disabled=false;if(r.error||!r.data||!r.data.session){giErr.textContent=r.error&&/invalid|credentials/i.test(r.error.message||'')?"That email and password don't match.":down;return}giP.value='';start(r.data.session)},function(){giB.disabled=false;giErr.textContent=down})});
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
-  if(!u){me=false;readOnly=true;isAdmin=false;canRates=false;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;checkRates();if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
+  if(!u){me=false;readOnly=true;isAdmin=false;canRates=false;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oPP').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';readOnly=!(u.role==='admin'||u.role==='lead');document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=!isAdmin;document.getElementById('oPP').hidden=!isAdmin;if(!isAdmin&&ppOn)setView('sched');checkRates();if(!isAdmin&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;

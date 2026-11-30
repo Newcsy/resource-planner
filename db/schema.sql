@@ -270,7 +270,7 @@ grant execute on function private.can_see_rates() to authenticated;
 
 create table public.person_rates (
   person_id  text primary key references public.people (id) on delete cascade,
-  cost_rate  numeric check (cost_rate >= 0 and cost_rate <= 2000),   -- $ an hour it costs DBMV
+  cost_rate  numeric check (cost_rate >= 0 and cost_rate <= 2000),   -- $ an hour it costs us
   sell_rate  numeric check (sell_rate >= 0 and sell_rate <= 2000),   -- $ an hour charged to clients
   casual     boolean not null default false,                         -- casuals are paid only for hours worked
   productive_hours numeric check (productive_hours > 0 and productive_hours <= 2080),  -- hours a year the cost rate is spread over
@@ -309,7 +309,7 @@ alter table public.projects add column won_on date, add column closed_on date;
 create table public.pl_months (
   month      date primary key check (extract(day from month) = 1),
   budget     numeric check (budget >= 0),     -- budget by month (AUD)
-  forecast   numeric check (forecast >= 0),   -- forecast to DBMG by month (AUD)
+  forecast   numeric check (forecast >= 0),   -- forecast by month (AUD)
   actual     numeric check (actual >= 0),     -- actual revenue from WIP; when blank the page uses booked hours
   updated_at timestamptz not null default now(),
   updated_by uuid
@@ -319,3 +319,4 @@ alter table public.pl_months enable row level security;
 grant select, insert, update, delete on public.pl_months to authenticated;
 create policy pl_months_all on public.pl_months for all to authenticated
   using ((select private.can_see_rates())) with check ((select private.can_see_rates()));
+alter table public.projects add column category text check (char_length(category) <= 80);  -- project category for the pipeline

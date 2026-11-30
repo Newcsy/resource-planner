@@ -764,7 +764,7 @@ function start(s){uid=s.user.id;gate.hidden=true;setStatus();
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;
  if(!cfg||!cfg.url||!cfg.key||!window.supabase){failed=true;note.textContent='The planner is not connected to its database yet.';note.hidden=false;setStatus();return}
  SB=window.supabase.createClient(cfg.url,cfg.key);
- SB.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')setTimeout(function(){location.reload()},0)});
+ SB.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')setTimeout(function(){location.reload()},0);if(ev==='PASSWORD_RECOVERY')setTimeout(function(){openDrawer('account');say('Choose a new password below')},800)});
  SB.auth.getSession().then(function(r){var s=r.data&&r.data.session;if(s)start(s);else showGate()},function(){showGate()})}
 boot();
 })();

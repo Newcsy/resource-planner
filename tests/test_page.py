@@ -410,7 +410,7 @@ def main():
         def cost_tile():
             v = pg.locator('#plv .rp-k .tile').nth(3).locator('b').inner_text().replace('$', '').replace(',', '')
             return float(v[:-1]) * 1000 if v.endswith('k') else float(v[:-1]) * 1e6 if v.endswith('m') else float(v)
-        check('profit and loss: paid hours default to 40 a week', pg.locator('#plv tbody tr', has_text='Priya Nair').locator('td').nth(3).locator('input').input_value(), '')
+        check('profit and loss: cost hours default to 1,500 a year', pg.locator('#plv tbody tr', has_text='Priya Nair').locator('td').nth(3).locator('input').input_value(), '')
         cost_a = cost_tile()
         pg.fill('#plv input[aria-label="Cost hours a year for Alex Reed"]', '1000'); pg.dispatch_event('#plv input[aria-label="Cost hours a year for Alex Reed"]', 'change')
         pg.wait_for_timeout(150)

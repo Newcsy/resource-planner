@@ -334,15 +334,15 @@ as $$ declare x text := lower(trim(coalesce(e, ''))); begin
 end $$;
 
 -- Everyone with a sign-in, and invitations not used yet.
-create or replace function public.signins() returns table (email text, name text, role text, user_id uuid, invited_at timestamptz, last_sign_in timestamptz, signed_up boolean)
+create or replace function public.signins() returns table (email text, name text, role text, user_id uuid, invited_at timestamptz, last_sign_in timestamptz, signed_up boolean, owner boolean)
 language plpgsql stable security definer set search_path = ''
 as $$ begin
   perform private.must_be_admin();
   return query
-    select a.email, a.name, a.role, a.user_id, i.invited_at, u.last_sign_in_at, true
+    select a.email, a.name, a.role, a.user_id, i.invited_at, u.last_sign_in_at, true, exists (select 1 from private.rate_viewers v where v.user_id = a.user_id)
       from public.app_users a join auth.users u on u.id = a.user_id left join private.invites i on i.email = a.email
     union all
-    select i.email, i.name, i.role, null::uuid, i.invited_at, null::timestamptz, false
+    select i.email, i.name, i.role, null::uuid, i.invited_at, null::timestamptz, false, false
       from private.invites i where not exists (select 1 from public.app_users a where a.email = i.email)
     order by 2;
 end $$;
@@ -428,3 +428,52 @@ revoke execute on function public.signins(), public.invite_signin(text, text, te
 grant execute on function public.signins(), public.invite_signin(text, text, text), public.set_signin_role(text, text),
   public.set_signin_email(text, text), public.change_signin_domain(text, text), public.remove_signin(text, boolean) to authenticated;
 revoke execute on function private.must_be_admin(), private.clean_email(text), private.sync_signin_email() from public, anon, authenticated;
+
+-- Access levels (Greg, 1 December 2026):
+--   Owner  = admin switched on in private.rate_viewers: everything, including profit and loss and rates.
+--   Admin  = admin: everything except profit and loss, including Pipeline and Sign-ins.
+--   Leader = lead: books people, adds leave and jobs, sees the report; no Pipeline values, no profit and loss.
+--   User   = viewer: the schedule and leave calendar only, read only.
+-- A job's value (AUD) is kept in its own table that only admins can read or change.
+create table if not exists public.project_values (
+  project_id text primary key references public.projects (id) on delete cascade,
+  value_aud numeric check (value_aud is null or value_aud >= 0),
+  updated_at timestamptz not null default now()
+);
+alter table public.project_values enable row level security;
+drop policy if exists project_values_admin on public.project_values;
+create policy project_values_admin on public.project_values for all to authenticated
+  using ((select private.app_role()) = 'admin') with check ((select private.app_role()) = 'admin');
+grant select, insert, update, delete on public.project_values to authenticated;
+insert into public.project_values (project_id, value_aud) select id, value_aud from public.projects where value_aud is not null
+  on conflict (project_id) do update set value_aud = excluded.value_aud;
+alter table public.projects drop column if exists value_aud;
+
+-- Users see pipeline jobs only once someone is booked on them; leaders and admins see them all.
+drop policy if exists projects_read on public.projects;
+create policy projects_read on public.projects for select to authenticated using (
+  (select private.app_role()) in ('admin', 'lead')
+  or ((select private.app_role()) = 'viewer' and (status <> 'pipeline' or exists (select 1 from public.bookings b where b.project_id = projects.id))));
+-- Leaders add and change jobs that are won or under way; pipeline jobs are for admins.
+drop policy if exists projects_write on public.projects;
+drop policy if exists projects_admin on public.projects;
+drop policy if exists projects_lead_insert on public.projects;
+drop policy if exists projects_lead_update on public.projects;
+drop policy if exists projects_lead_delete on public.projects;
+create policy projects_admin on public.projects for all to authenticated
+  using ((select private.app_role()) = 'admin') with check ((select private.app_role()) = 'admin');
+create policy projects_lead_insert on public.projects for insert to authenticated
+  with check ((select private.app_role()) = 'lead' and status <> 'pipeline');
+create policy projects_lead_update on public.projects for update to authenticated
+  using ((select private.app_role()) = 'lead' and status <> 'pipeline') with check ((select private.app_role()) = 'lead' and status <> 'pipeline');
+create policy projects_lead_delete on public.projects for delete to authenticated
+  using ((select private.app_role()) = 'lead' and status <> 'pipeline');
+-- Priced hours by group: leaders and admins (the report), not users.
+drop policy if exists project_demand_read on public.project_demand;
+create policy project_demand_read on public.project_demand for select to authenticated using ((select private.app_role()) in ('admin', 'lead'));
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'project_values') then
+    alter publication supabase_realtime add table public.project_values;
+  end if;
+end $$;

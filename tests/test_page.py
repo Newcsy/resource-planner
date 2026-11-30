@@ -350,8 +350,18 @@ def main():
         pg.click('#oLv')
         check('leave calendar: closes', pg.locator('#lvv').is_visible(), False)
 
-        # --- report: admins only
-        check('report: hidden from leads', pg.locator('#oRep').is_visible(), False)
+        # --- leaders see the report but not pipeline values, the pipeline page or profit and loss
+        check('report: shown to leaders', pg.locator('#oRep').is_visible(), True)
+        pg.click('#oRep')
+        pg.wait_for_function("document.getElementById('rep').innerText.indexOf('Hiring requirements') >= 0")
+        check('report: leaders see no pipeline job list', 'Pipeline and won jobs' in pg.inner_text('#rep'), False)
+        check('values: leaders get none', pg.evaluate("window.__calls.filter(c => c.t === 'project_values').length > 0"), True)
+        pg.click('#oSched')
+        pg.click('#oProj')
+        check('projects: leaders cannot add pipeline jobs', [pg.locator('#dr button', has_text='New pipeline job').count(), pg.locator('#dr .grp button', has_text='Pipeline').count()], [0, 0])
+        pg.locator('#dr button', has_text='New project').click()
+        check('projects: leaders see no value or win chance', [pg.locator('#pjV').is_visible(), pg.locator('#pjW').is_visible(), pg.locator('#pjS option[value=pipeline]').count()], [False, False, 0])
+        pg.keyboard.press('Escape')
         check('profit and loss: hidden from leads', pg.locator('#oPL').is_visible(), False)
         check('pipeline: hidden from leads', pg.locator('#oPP').is_visible(), False)
         sign_out()
@@ -405,6 +415,8 @@ def main():
         pg.click('#pjSave')
         pg.wait_for_timeout(200)
         pj = [c for c in pg.evaluate('window.__calls') if c['t'] == 'projects' and c['op'] == 'upsert'][-1]['rows'][0]
+        pj['value_aud'] = [c for c in pg.evaluate('window.__calls') if c['t'] == 'project_values' and c['op'] == 'upsert'][-1]['rows'][0]['value_aud']
+        check('pipeline: value kept apart from the job', 'value_aud' in [c for c in pg.evaluate('window.__calls') if c['t'] == 'projects' and c['op'] == 'upsert'][-1]['rows'][0], False)
         check('pipeline: new job saved with value and win chance', [pj['status'], pj['value_aud'], pj['win_prob'], pj['start_date'], pj['duration_weeks'], pj['hours_basis']], ['pipeline', 500000, 0.4, '2027-02-01', 10, 'estimated'])
         dm = [c for c in pg.evaluate('window.__calls') if c['t'] == 'project_demand' and c['op'] == 'upsert'][-1]['rows']
         check('pipeline: hours estimated from value by group', round(sum(x['hours'] for x in dm)) in range(2300, 2330), True)
@@ -428,6 +440,7 @@ def main():
         pg.click('#ppSave')
         pg.wait_for_timeout(250)
         pj = [c for c in pg.evaluate('window.__calls') if c['t'] == 'projects' and c['op'] == 'upsert'][-1]['rows'][0]
+        pj['value_aud'] = [c for c in pg.evaluate('window.__calls') if c['t'] == 'project_values' and c['op'] == 'upsert'][-1]['rows'][0]['value_aud']
         dm = [c for c in pg.evaluate('window.__calls') if c['t'] == 'project_demand' and c['op'] == 'upsert'][-1]['rows']
         check('pipeline tab: saved with hours estimated from value', [pj['name'], pj['client'], pj['category'], pj['value_aud'], pj['win_prob'], pj['status'], pj['hours_basis'], abs(sum(x['hours'] for x in dm) - 300000 * 0.8 / 173) < 5], ['Test Opportunity', 'Test Client', 'Mining and Refineries', 300000, 0.4, 'pipeline', 'estimated', True])
         check('pipeline tab: new row shown', pg.locator('#ppv tbody tr[data-name="Test Opportunity"]').count(), 1)
@@ -526,9 +539,9 @@ def main():
         drag_new('Mei Tanaka', 4, 6)
         pg.wait_for_timeout(200)
         check('viewer: dragging does nothing', [pg.locator('#pop').is_visible(), pg.evaluate('window.__calls.length') - n], [False, 0])
-        pg.click('#oProj')
-        check('viewer: cannot add projects', pg.locator('#dr button', has_text='New project').count(), 0)
         check('viewer: no sign-ins page', pg.locator('#oSign').is_visible(), False)
+        check('viewer: only schedule and leave calendar', [pg.locator('#'+k).is_visible() for k in ['oSched', 'oLv', 'oRep', 'oPP', 'oPL', 'oProj', 'oPeople', 'oHol']], [True, True, False, False, False, False, False, False])
+        check('viewer: unbooked pipeline jobs not sent', pg.evaluate("window.__model ? [...window.__model.projects().values()].some(p => p.status === 'pipeline' && p.name.indexOf('Big Pipeline') >= 0) : null"), False)
         pg.keyboard.press('Escape')
         sign_out()
 

@@ -9,8 +9,8 @@ window.supabase = (function () {
     'viewer@example.test': { id: 'u-viewer', role: 'viewer', name: 'Vic Viewer' },
     'stranger@example.test': { id: 'u-stranger', role: null, name: '' }
   };
-  var WRITE = { person_rates: ['admin'], pl_months: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
-  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [], pl_months: [] }, holId = 1;
+  var WRITE = { person_rates: ['admin'], pl_months: ['admin'], project_values: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
+  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [], pl_months: [], project_values: [] }, holId = 1;
   var RATES = ['u-admin'];  // sign-ins switched on to see rates (private.rate_viewers)
   SEED.forEach(function (pair) {
     var p = pair[0].split('/'), d = pair[1];
@@ -23,6 +23,8 @@ window.supabase = (function () {
   // A made-up pipeline job that needs more drafting than the sample team has, so the report has something to flag.
   tables.projects.push({ id: 'pl-1', job_no: '26-9999', name: '26-9999 Big Pipeline Job', client: 'Sample Client', kind: 'job', status: 'pipeline', color: 5, archived: false, value_aud: 2000000, win_prob: 0.8, start_date: '2026-12-07', duration_weeks: 20, hours_basis: 'priced', include: true });
   [['Drafting - Struct/Civil', 4000], ['Eng - Struct/Civil', 600], ['Offshore - Chennai', 900], ['Electrical & Controls', 200]].forEach(function (x) { tables.project_demand.push({ project_id: 'pl-1', grp: x[0], hours: x[1] }); });
+  // values live in their own admin-only table, as in the database
+  tables.projects.forEach(function (p) { if (p.value_aud != null) tables.project_values.push({ project_id: p.id, value_aud: p.value_aud }); delete p.value_aud; });
   tables.settings.push({ key: 'hiring', value: { short_fte: 1, min_weeks: 8, firm_win: 0.6, lead_weeks: 10, cover_fte: 0.5, spare_util: 0.7, spare_weeks: 6, near_weeks: 8, spare_horizon: 16 } });
   tables.settings.push({ key: 'bands', value: { 'default': [0.85, 1.05], 'Offshore - Chennai': [0.5, 0.75], 'Chennai': [0.5, 0.75] } });
   tables.settings.push({ key: 'estimate', value: { inhouse_share: 0.8, blended_rate: 173, split: { 'PM & Admin': 0.081, 'Leads & General Eng': 0.073, 'Eng - Struct/Civil': 0.137, 'Eng - Mech/Piping/Process': 0.069, 'Drafting - Struct/Civil': 0.374, 'Drafting - Piping/Mech/Process': 0.098, 'Offshore - Chennai': 0.152, 'Electrical & Controls': 0.017 } } });
@@ -44,12 +46,15 @@ window.supabase = (function () {
       var out = !r ? [] : rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
       if ((s.t === 'person_rates' || s.t === 'pl_months') && RATES.indexOf(session.user.id) < 0) out = [];
       if (s.t === 'app_users' && r !== 'admin') out = out.filter(function (x) { return x.user_id === session.user.id; });
+      if (s.t === 'project_values' && r !== 'admin') out = [];
+      if (s.t === 'project_demand' && r !== 'admin' && r !== 'lead') out = [];
+      if (s.t === 'projects' && r === 'viewer') out = out.filter(function (x) { return x.status !== 'pipeline' || tables.bookings.some(function (b) { return b.project_id === x.id; }); });
       out = copy(out);
       if (s.rng) out = out.slice(s.rng[0], s.rng[1] + 1);
       return { data: s.single ? (out[0] || null) : out, error: null };
     }
-    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0 && ((s.t !== 'person_rates' && s.t !== 'pl_months') || RATES.indexOf(session.user.id) >= 0);
-    var key = s.t === 'person_rates' ? 'person_id' : s.t === 'pl_months' ? 'month' : 'id';
+    var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0 && !(s.t === 'projects' && r === 'lead' && (s.rows || []).concat(rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); })).some(function (x) { return x.status === 'pipeline'; })) && ((s.t !== 'person_rates' && s.t !== 'pl_months') || RATES.indexOf(session.user.id) >= 0);
+    var key = s.t === 'person_rates' || s.t === 'project_values' ? (s.t === 'project_values' ? 'project_id' : 'person_id') : s.t === 'pl_months' ? 'month' : 'id';
     if (s.op === 'upsert' || s.op === 'insert') {
       if (!may) return denied;
       var done = s.rows.map(function (row) {

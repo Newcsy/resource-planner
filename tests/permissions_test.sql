@@ -137,10 +137,30 @@ select test.try('person in an unknown office refused', :admin, $$insert into pub
 select test.try('holiday on a Saturday refused', :admin, $$insert into public.holidays (office, day, name) values ('Perth', '2027-06-12', 'Weekend')$$, 'error');
 select test.try('same holiday twice refused', :admin, $$insert into public.holidays (office, day, name) values ('Perth', '2027-06-07', 'Again')$$, 'error');
 
+-- Access levels: pipeline jobs and values
+select test.try('admin: adds a pipeline job', :admin, $$insert into public.projects (id, name, client, status, win_prob) values ('jp1', 'Pipe job', 'C', 'pipeline', 0.5)$$, 'ok');
+select test.try('admin: sets its value', :admin, $$insert into public.project_values (project_id, value_aud) values ('jp1', 750000)$$, 'ok');
+select test.sees('admin: sees values',                     :admin,  'public.project_values', 1);
+select test.sees('lead: sees no values',                   :lead,   'public.project_values', 0);
+select test.sees('viewer: sees no values',                 :viewer, 'public.project_values', 0);
+select test.try('lead: cannot set a value', :lead, $$insert into public.project_values (project_id, value_aud) values ('j01', 1)$$, 'denied');
+select test.is('projects carry no value column', (select count(*)::text from information_schema.columns where table_schema = 'public' and table_name = 'projects' and column_name = 'value_aud'), '0');
+select test.sees('lead: sees the pipeline job',            :lead,   'public.projects', 7);
+select test.sees('viewer: unbooked pipeline job hidden',   :viewer, 'public.projects', 6);
+select test.sees('viewer: no priced hours',                :viewer, 'public.project_demand', 0);
+select test.try('lead: cannot add a pipeline job', :lead, $$insert into public.projects (id, name, client, status) values ('jp2', 'X', 'C', 'pipeline')$$, 'denied');
+select test.try('lead: cannot change a pipeline job', :lead, $$update public.projects set win_prob = 0.9 where id = 'jp1'$$, 'none');
+select test.is('lead: pipeline job unchanged', (select win_prob::text from public.projects where id = 'jp1'), '0.5000');
+select test.try('lead: cannot move a job into the pipeline', :lead, $$update public.projects set status = 'pipeline' where id = 'jt1'$$, 'denied');
+select test.try('admin: books someone on the pipeline job', :admin, $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('tp1', 's04', 'jp1', '2027-02-01', '2027-02-05', 8)$$, 'ok');
+select test.sees('viewer: booked pipeline job shown',      :viewer, 'public.projects', 7);
+select test.try('admin: deleting the job deletes its value', :admin, $$delete from public.bookings where id = 'tp1'; delete from public.projects where id = 'jp1'$$, 'ok');
+select test.sees('admin: value gone with the job',         :admin,  'public.project_values', 0);
+
 -- The role function is not reachable when signed out, and live updates cover the four schedule tables
 select test.try('signed out: role function refused', null, $$select private.app_role()$$, 'denied');
 select test.is('live updates cover the schedule tables',
-  (select string_agg(tablename, ',' order by tablename) from pg_publication_tables where pubname = 'supabase_realtime'), 'bookings,holidays,people,projects');
+  (select string_agg(tablename, ',' order by tablename) from pg_publication_tables where pubname = 'supabase_realtime'), 'bookings,holidays,people,project_values,projects');
 select test.is('every public table has row-level security on',
   (select count(*)::text from pg_tables where schemaname = 'public' and not rowsecurity), '0');
 

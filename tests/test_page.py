@@ -276,7 +276,7 @@ def main():
         pg.wait_for_selector('#lvv:not([hidden]) .lc')
         t = pg.inner_text('#lvv')
         check('leave calendar: sections', all(x in t for x in ['Who is off, next 8 weeks', 'Calendar, 2026', 'Leave by person, 2026']), True)
-        check('leave calendar: names who is off', 'Priya Nair (Perth): 5 days' in t, True)
+        check('leave calendar: names who is off', 'Priya Nair (Perth): 4 days' in t, True)
         check('leave calendar: whole-week paid leave shaded', pg.locator('#lvv td.lp.full').count() >= 2, True)
         pg.locator('#lvv button', has_text='Unpaid').click()
         check('leave calendar: unpaid filter hides paid leave', pg.locator('#lvv td.lp').count(), 0)

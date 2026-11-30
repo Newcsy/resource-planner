@@ -743,8 +743,10 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
 
 // ---------------------------------------------------------------- leave calendar: who is off, by name
 var lvOn=false,lvYear=null,lvType='all';
-function leaveByWeek(pid){var m={};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
- for(var w=b.s;w<=b.e;w=addW(w,1)){var o=m[w]||(m[w]={paid:0,unpaid:0});if(un)o.unpaid+=+b.h;else o.paid+=+b.h}});return m}
+function leaveByWeek(pid){var m={},p=people.get(pid)||{};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
+ for(var w=b.s;w<=b.e;w=addW(w,1)){var o=m[w]||(m[w]={paid:0,unpaid:0});if(un)o.unpaid+=+b.h;else o.paid+=+b.h}});
+ // a whole week off that includes a public holiday counts the holiday as a holiday, not as leave
+ Object.keys(m).forEach(function(w){var o=m[w],ho=holH.get(p.office+'|'+w),cap=Math.max(0,full(p)-(ho?Math.min(ho.h,40):0)),t=o.paid+o.unpaid;if(t>cap&&t>0){o.paid*=cap/t;o.unpaid*=cap/t}});return m}
 function drawLeaveCal(){var el=document.getElementById('lvv');if(!lvOn){el.hidden=true;return}
  var keepT=el.scrollTop,keepL=(el.querySelector('.rp-w.cal')||{}).scrollLeft||0,yr=lvYear||+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',today=todayIso();
  var w0=monday(Y0);if(w0<Y0)w0=addW(w0,1);var ws=[];for(var w=w0;w<=Y1;w=addW(w,1))ws.push(w);
@@ -771,7 +773,7 @@ function drawLeaveCal(){var el=document.getElementById('lvv');if(!lvOn){el.hidde
  ppl.forEach(function(x){if(x.p.office!==office){office=x.p.office;tb.append(h('tr',{class:'of'},h('td',{colspan:String(ws.length+1),text:office})))}
   var tr=h('tr',null,h('td',{class:'nm'},h('button',{type:'button',class:'quiet',style:'padding:0;color:var(--ink);font-weight:500',text:x.p.name,onclick:function(){openDrawer('person',{p:x.id,y:yr})}})));
   ws.forEach(function(w){var v=x.lv[w],t=hrs(v),f=full(x.p),ho=holH.get(x.p.office+'|'+w),cls=[];if(ho)cls.push('ph');if(w===THIS)cls.push('now');
-   if(t>0){var un=lvType==='unpaid'||(lvType==='all'&&v.unpaid>v.paid);cls.push(un?'lu':'lp');if(t>=f-0.01)cls.push('full')}
+   if(t>0){var un=lvType==='unpaid'||(lvType==='all'&&v.unpaid>v.paid);cls.push(un?'lu':'lp');if(t>=f-(ho?Math.min(ho.h,40):0)-0.01)cls.push('full')}
    var tip=x.p.name+', week of '+fmtY(w)+(t>0?': '+days(t)+' '+(lvType==='all'?(v.unpaid&&v.paid?'leave ('+days(v.paid)+' paid, '+days(v.unpaid)+' unpaid)':v.unpaid?'unpaid leave':'paid leave'):lvType+' leave'):'')+(ho?'. Public holiday: '+ho.names.join(', '):'');
    tr.append(h('td',{class:cls.join(' ')||null,title:tip,text:t>0?String(Math.round(t/8*2)/2):''}))});
   tb.append(tr)});

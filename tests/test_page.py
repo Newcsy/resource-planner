@@ -365,7 +365,7 @@ def main():
         pg.locator('#rep button', has_text='Open all').click()
         check('report: open all', pg.locator('#rep details.fold:not([open])').count(), 0)
         text = pg.inner_text('#rep')
-        check('report: has every section', all(x in text for x in ['Hiring requirements', 'Risks', 'Utilisation by month', 'Spare people by month', 'Utilisation by week', 'Pipeline jobs']), True)
+        check('report: has every section', all(x in text for x in ['Hiring requirements', 'Risks', 'Utilisation by month', 'Spare people by month', 'Utilisation by week', 'Pipeline and won jobs']), True)
         flags = pg.locator('#rep .flag').all_inner_texts()
         check('report: drafting shortfall flagged as Hire', 'Hire' in flags, True)
         check('report: electrical with nobody in it flagged as Subcontract', 'Subcontract' in flags, True)
@@ -451,6 +451,26 @@ def main():
         pg.locator('#ppv tbody tr[data-name="Test Opportunity"]').click()
         pg.locator('#pop button.danger').click(); pg.locator('#pop button.danger').click(); pg.wait_for_timeout(200)
         check('pipeline tab: delete', [[c for c in pg.evaluate('window.__calls') if c['t'] == 'projects'][-1]['op'], pg.locator('#ppv tbody tr[data-name="Test Opportunity"]').count()], ['delete', 0])
+        # --- a won job keeps its unbooked value and hours in the forecast and hiring
+        r = pg.evaluate('''() => {
+          var M=window.__model, projects=M.projects(), demand=M.demand(), people=M.people(), bookings=M.bookings(), plModel=M.plModel, plSummary=M.plSummary, repModel=M.repModel;
+          var id='zzWon', S=a=>Array.from(a).reduce((x,y)=>x+y,0), g='Drafting - Piping/Mech/Process';
+          projects.set(id,{name:'ZZ won test',kind:'job',status:'pipeline',value_aud:1000000,win_prob:0.8,start_date:'2027-03-01',duration_weeks:10,include:true});
+          demand.set(id,{[g]:4000});
+          var a=plSummary(plModel()), ra=repModel(), ja=ra.jobs.find(j=>j.id===id), da=S(Array.from({length:ra.N},(_,i)=>ra.dem(g,i,'weighted')));
+          var pr=Object.assign({},projects.get(id),{status:'confirmed',win_prob:1,won_on:'2026-11-27'});projects.set(id,pr);
+          var b=plSummary(plModel()), rb=repModel(), jb=rb.jobs.find(j=>j.id===id), db=S(Array.from({length:rb.N},(_,i)=>rb.dem(g,i,'weighted')));
+          // a booking on the won job comes out of what is left
+          var pid=[...people.keys()].find(k=>people.get(k).group===g);
+          bookings.set('zzB',{p:pid,j:id,s:'2027-03-01',e:'2027-03-05',h:8,t:'c'});
+          var rc=repModel(), jc=rc.jobs.find(j=>j.id===id);
+          bookings.delete('zzB');projects.delete(id);demand.delete(id);
+          return {pipeTot:S(a.pipe)+S(a.sub), wonTot:S(b.won)-S(a.won), wonPipe:S(b.pipe)+S(b.sub)-(S(a.pipe)+S(a.sub)-800000), totUp:S(b.tot)-S(a.tot),
+                  inRep:!!jb, won:jb&&jb.won, unA:ja.unbooked, unB:jb.unbooked, demUp:db>=da-1, unC:jc.unbooked, gap:S(b.gap)-S(a.gap)};
+        }''')
+        check('won job: value moves from pipeline to won, not out of the forecast', [round(r['wonTot']), abs(r['totUp'] - 200000) < 2, r['inRep'], r['won'], round(r['unB']) == round(r['unA']), r['demUp']], [1000000, True, True, True, True, True])
+        check('won job: booked hours come off what is left', round(r['unB'] - r['unC']), 40)
+        check('won job: in-house share counts toward capacity', abs(r['gap'] - 160000) < 2, True)
         pg.click('#oSched')
         # --- profit and loss (admin switched on to see rates)
         pg.wait_for_selector('#oPL:not([hidden])')
@@ -479,7 +499,7 @@ def main():
         check('profit and loss: fewer paid hours, less cost', cost_tile() < cost_a, True)
         pg.click('#plv input[aria-label="Borrowed: Tom Okafor"]'); pg.wait_for_timeout(150)
         check('profit and loss: borrowed saves and is left out', [last('person_rates')['rows'][0]['borrowed'], 'left out of the profit and loss' in pg.inner_text('#plv')], [True, True])
-        check('profit and loss: cost to deliver beyond the team', all(x in pg.inner_text('#plv') for x in ['Cost to deliver in-house work above 100% capacity', 'Subconsultant cost', 'Pipeline, subconsultants (weighted)']), True)
+        check('profit and loss: cost to deliver beyond the team', all(x in pg.inner_text('#plv') for x in ['Cost to deliver in-house work above 100% capacity', 'Subconsultant cost', 'Subconsultants, pipeline (weighted)', 'Won, not yet booked to people']), True)
         check('profit and loss: sections for each view', all(x in pg.inner_text('#plv').upper() for x in ['AT 100% UTILISATION', 'FORECAST AT 85% UTILISATION', 'BOOKED IN THE PLANNER']), True)
         check('profit and loss: by month and by office', all(x in pg.inner_text('#plv') for x in ['Booked in the planner', 'Forecast at 85% utilisation', 'At 100% utilisation', 'By office', 'Perth']), True)
         check('summary: revenue forecast against budget', [pg.locator('#plv details[data-k="pl-sum"] summary').inner_text(), pg.locator('#plv .plc').count()], ['Revenue forecast vs budget and team capacity', 1])

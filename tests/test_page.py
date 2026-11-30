@@ -484,7 +484,7 @@ def main():
         check('profit and loss: by month and by office', all(x in pg.inner_text('#plv') for x in ['Booked in the planner', 'Forecast at 85% utilisation', 'At 100% utilisation', 'By office', 'Perth']), True)
         check('summary: revenue forecast against budget', [pg.locator('#plv details[data-k="pl-sum"] summary').inner_text(), pg.locator('#plv .plc').count()], ['Revenue forecast vs budget and team capacity', 1])
         check('summary: categories', all(x in pg.inner_text('#plv details[data-k="pl-sum"]') for x in ['Actual', 'Backlog', 'Recent wins', 'Pipeline, in-house work', 'Pipeline, subconsultants', 'Total', 'Team can bill at 85%', 'Team can bill at 100%', 'Extra FTE needed']), True)
-        check('summary: calendar year, opening on 2027 in late 2026', [pg.locator('#plv details[data-k="pl-sum"] thead th').nth(1).inner_text(), pg.locator('#plv .rp-h h2').inner_text()], ['Jan 27', 'Profit and loss, 2027'])
+        check('summary: calendar year, opening on 2027 in late 2026', [pg.locator('#plv details[data-k="pl-sum"] thead th').nth(1).inner_text(), pg.inner_text('#pgT')], ['Jan 27', 'Profit and loss, 2027'])
         pg.click('#plBud')
         pg.fill('#plv input[aria-label="Budget Jan 27"]', '355000'); pg.dispatch_event('#plv input[aria-label="Budget Jan 27"]', 'change')
         pg.wait_for_timeout(150)

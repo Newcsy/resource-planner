@@ -162,7 +162,7 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .wkoff>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel)}
 .wkoff b{display:block;font-size:13px;margin-bottom:4px}.wkoff ul{margin:0;padding-left:16px;font-size:12.5px}.wkoff li{margin:2px 0}.wkoff .none{color:var(--muted);font-size:12.5px}
 #rep[hidden]{display:none}
-.rp-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}
+.rp-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}#ppv .rp-h,#plv .rp-h,#lvv .rp-h{justify-content:flex-start}
 .rp-h h2{font:600 20px/1.2 var(--cond);margin:0;flex:1;min-width:220px}
 .rp-s{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px}
 .rp-s h3{font:600 16px/1.2 var(--cond);margin:0 0 4px}
@@ -576,7 +576,7 @@ function openDrawer(tab,opt){drawer={tab:tab,opt:opt||{}};drawDrawer();syncNav()
 // The side menu shows where you are: the schedule, the leave calendar or the report, plus any set-up panel that is open.
 function syncNav(){var v=repOn?'rep':lvOn?'lv':plOn?'pl':ppOn?'pp':'sched',t=drawer&&drawer.tab,P=function(id,on){var e=document.getElementById(id);if(e)e.setAttribute('aria-pressed',String(!!on))};
  P('oSched',v==='sched');P('oLv',v==='lv');P('oRep',v==='rep');P('oPL',v==='pl');P('oPP',v==='pp');P('oProj',t==='projects');P('oPeople',t==='people');P('oHol',t==='holidays');P('oAcct',t==='account');
- document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':v==='pl'?'Profit and loss':v==='pp'?'Pipeline':'Schedule'}
+ document.body.dataset.view=v;document.getElementById('pgT').textContent=v==='rep'?'Report':v==='lv'?'Leave calendar':v==='pl'?'Profit and loss'+(plOn&&typeof plRange==='function'?', '+plRange().t:''):v==='pp'?'Pipeline':'Schedule'}
 function setView(v){var was=repOn||lvOn||plOn||ppOn;if(v!=='pl')plEdit=false;repOn=v==='rep';lvOn=v==='lv';plOn=v==='pl';ppOn=v==='pp';closePop();if(drawer)closeDrawer();drawReport();drawLeaveCal();drawPL();drawPP();if(v==='sched'&&was)renderNow();
  if((v==='rep'||v==='pl'||v==='pp')&&SB&&me)loadExtra();if(v==='pl')loadRates();syncNav()}
 document.getElementById('oSched').onclick=function(){setView('sched')};
@@ -1014,11 +1014,11 @@ function ppForm(id){var isNew=!id,p=isNew?{name:'',client:'',category:'',job_no:
    !isNew&&open?h('button',{type:'button',class:'quiet',text:'Hours by group',onclick:function(){closePop();openDrawer('projects',{edit:id})}}):null,
    h('span',{style:'flex:1'}),h('button',{type:'button',text:'Cancel',onclick:closePop}),isNew?h('button',{type:'button',text:'Save & new',onclick:function(){save(true)}}):null,h('button',{type:'button',class:'primary',id:'ppSave',text:'Save',onclick:function(){save(false)}}))].filter(function(x){return x!=null}));
  pop.dataset.bar='';pop.hidden=false;var r=document.getElementById('ppv').getBoundingClientRect();placePop(r.left+Math.max(20,(r.width-640)/2)-12,r.top+40);nm.focus()}
-function drawPP(){var el=document.getElementById('ppv');syncNav();if(!ppOn||!isAdmin){el.hidden=true;return}
+function drawPP(){var el=document.getElementById('ppv');syncNav();if(!ppOn||!isAdmin){el.hidden=true;if(ppOn&&!isAdmin)ppOn=false;return}
  var keep=el.scrollTop;el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
  var rows=ppRows(),tv=0,tw=0;rows.forEach(function(o){tv+=+o.p.value_aud||0;tw+=(+o.p.value_aud||0)*(+o.p.win_prob||0)});
  var srch=h('input',{type:'search',placeholder:'Search opportunities','aria-label':'Search opportunities',value:ppQ,style:'width:220px'});srch.addEventListener('input',function(){ppQ=srch.value;var s=srch.selectionStart;drawPP();var n=document.querySelector('#ppv input[type=search]');n.focus();n.setSelectionRange(s,s)});
- el.append(h('div',{class:'rp-h'},h('h2',{text:'Pipeline'}),
+ el.append(h('div',{class:'rp-h'},
   h('div',{class:'grp'},[['open','Open'],['won','Won'],['lost','Lost'],['all','All']].map(function(o){return h('button',{type:'button','aria-pressed':String(ppF===o[0]),text:o[1],onclick:function(){ppF=o[0];drawPP()}})})),
   srch,h('button',{type:'button',class:'primary',id:'ppAdd',text:'+ New opportunity',onclick:function(){ppForm(null)}})),
   h('p',{class:'hint',text:rows.length+(rows.length===1?' opportunity':' opportunities')+' · '+money(tv)+' unweighted · '+money(tw)+' weighted by win chance. Click an opportunity to edit it, mark it won or lost, or delete it. Open opportunities feed the report and the profit and loss, and can be booked on the schedule.'}));
@@ -1138,7 +1138,7 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
  if(!ratesGot){el.append(h('div',{class:'hint',text:'Loading rates…'}));return}
  var M=plModel(),T=M.T,S=function(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s};
  var rev=S(T.rev),cost=S(T.cost),ot=S(T.ot),pen=S(T.pen),pipe=S(T.pipe)+S(T.pipeB),av=S(T.av),bill=S(T.bill),p85=S(T.p85),c85=S(T.c85),pot=S(T.pot),cF=S(T.cF);
- el.append.apply(el,[h('div',{class:'rp-h'},h('h2',{text:'Profit and loss, '+M.R0.t}),
+ el.append.apply(el,[h('div',{class:'rp-h'},
   h('div',{class:'grp'},[fyNow()-1,fyNow(),fyNow()+1].map(function(y){var on=plPeriod==='fy'&&(plFY==null?fyNow():plFY)===y;return h('button',{type:'button','aria-pressed':String(on),text:String(y),onclick:function(){plPeriod='fy';plFY=y;drawPL()}})}).concat([h('button',{type:'button','aria-pressed':String(plPeriod==='next'),text:'Next 12 months',onclick:function(){plPeriod='next';drawPL()}})])),
   h('button',{type:'button',text:'Open all',onclick:function(){foldAll(true,'#plv')}}),h('button',{type:'button',text:'Close all',onclick:function(){foldAll(false,'#plv')}})),
   h('p',{class:'hint',text:'Planned from the schedule, not actuals. Cost is fixed: semi-burdened rate × 1,500 hours a year (pro rata), plus overtime; casuals for hours worked. Revenue is billable hours × sell rate. All AUD.'}),
@@ -1227,7 +1227,7 @@ function drawLeaveCal(){var el=document.getElementById('lvv');syncNav();if(!lvOn
  ppl.sort(function(a,b){return officeRank(a.p.office)-officeRank(b.p.office)||String(a.p.name).localeCompare(String(b.p.name))});
  function hrs(x){if(!x)return 0;return lvType==='paid'?x.paid:lvType==='unpaid'?x.unpaid:x.paid+x.unpaid}
  el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
- el.append(h('div',{class:'rp-h'},h('h2',{text:'Leave calendar'}),
+ el.append(h('div',{class:'rp-h'},
   h('div',{class:'grp'},h('button',{type:'button','aria-pressed':String(!lvYear),text:'Next 12 months',onclick:function(){lvYear=null;drawLeaveCal()}}),h('button',{type:'button','aria-label':'Previous year',text:'◀',onclick:function(){lvYear=yr-1;drawLeaveCal()}}),h('b',{text:String(yr),style:'padding:0 8px'}),h('button',{type:'button','aria-label':'Next year',text:'▶',onclick:function(){lvYear=yr+1;drawLeaveCal()}})),
   h('div',{class:'grp'},h('span',null,'Show'),[['all','All leave'],['paid','Paid'],['unpaid','Unpaid']].map(function(o){return h('button',{type:'button','aria-pressed':String(lvType===o[0]),text:o[1],onclick:function(){lvType=o[0];drawLeaveCal()}})})),
   readOnly?null:h('button',{type:'button',class:'primary',text:'Add leave',onclick:function(){openDrawer('leave')}}),

@@ -75,6 +75,7 @@ create table public.bookings (
   hours_day  numeric not null check (hours_day > 0 and hours_day <= 24),  -- hours each working day (for leave, hours off)
   pencilled  boolean not null default false,
   notes      text check (char_length(notes) <= 2000),
+  billable   boolean not null default true,      -- false: on the job but not billed (training, no budget); not counted as utilised
   updated_at timestamptz not null default now(),
   updated_by uuid,
   constraint bookings_dates_check check (end_date >= start_date)

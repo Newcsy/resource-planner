@@ -132,7 +132,7 @@ def main():
         row = c['rows'][0]
         new_id = row.pop('id')
         check('booking saved with database column names', [c['op'], row],
-              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_date': '2026-11-30', 'end_date': '2026-12-25', 'hours_day': 8, 'pencilled': False, 'notes': None}])
+              ['upsert', {'person_id': 's04', 'project_id': 'j01', 'start_date': '2026-11-30', 'end_date': '2026-12-25', 'hours_day': 8, 'pencilled': False, 'notes': None, 'billable': True}])
         check('toast confirms', 'Booked' in pg.inner_text('#toast'), True)
         check('bar breaks at weekends and Christmas Day', pg.locator('.b[data-id="%s"]' % new_id).count(), 4)
 
@@ -249,6 +249,17 @@ def main():
         pg.wait_for_timeout(150)
         r = last('bookings')['rows'][0]
         check('allocation: tentative and assigned to someone else', [r['person_id'], r['pencilled'], r['start_date']], ['s05', True, '2026-12-16'])
+        # non-billable: shown striped, and not counted in utilisation
+        u0 = pg.locator('.row.gh', has_text='Perth').locator('.u').nth(5).inner_text()
+        pg.locator('.b[data-id="b004"]').first.click()
+        pg.wait_for_selector('#pop:not([hidden])')
+        check('billing: billable is the default', pg.get_attribute('#bkB1', 'aria-pressed'), 'true')
+        pg.click('#bkB0'); pg.click('#bkSave'); pg.wait_for_timeout(200)
+        r = last('bookings')['rows'][0]
+        check('billing: saved as non-billable', [r['id'], r['billable']], ['b004', False])
+        check('billing: bar marked non-billable', 'nb' in pg.locator('.b[data-id="b004"]').first.get_attribute('class').split(), True)
+        u1 = pg.locator('.row.gh', has_text='Perth').locator('.u').nth(5).inner_text()
+        check('billing: non-billable hours come out of utilisation', int(u1.rstrip('%')) < int(u0.rstrip('%')), True)
         pg.click('#oLeave')
         pg.select_option('#lvP', label='Priya Nair · Perth')
         pg.fill('#lvS', '2026-12-21')

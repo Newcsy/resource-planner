@@ -1071,7 +1071,10 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
  function row(lbl,arr,fmtf,cls,strong){var tr=h('tr',strong?{class:'tot'}:null,h('td',{class:'l',text:lbl}));var tot=0;for(var i=0;i<arr.length;i++){tot+=arr[i];var c=typeof cls==='function'?cls(arr[i],i):cls;tr.append(cell(fmtf(arr[i],i),c||null))}tr.append(cell(fmtf(tot,-1),typeof cls==='function'?cls(tot,-1):null));return tr}
  function sub(a,b){var r=new Float64Array(a.length);for(var i=0;i<a.length;i++)r[i]=a[i]-b[i];return r}
  function ratio(num,den,totN,totD){return function(v,i){var n=i<0?totN:num[i],d=i<0?totD:den[i];return d>0?pct(n/d):'–'}}
- var N=M.mk.length,pipeAll=new Float64Array(N),mA=new Float64Array(N);for(var i=0;i<N;i++){pipeAll[i]=T.pipe[i]+T.pipeB[i];mA[i]=T.rev[i]+T.pen[i]+pipeAll[i]-T.cost[i]}
+ var N=M.mk.length,pipeAll=new Float64Array(N),mA=new Float64Array(N);for(var i=0;i<N;i++){pipeAll[i]=T.pipe[i]+T.pipeB[i];}
+ // Revenue the current team can't deliver at 100% needs extra people or overtime. Price it at what the team costs per dollar billed at 85%.
+ var c85s=0,p85s=0;for(i=0;i<N;i++){c85s+=T.c85[i];p85s+=T.p85[i]}var cRatio=p85s?c85s/p85s:0,xCost=new Float64Array(N);
+ for(i=0;i<N;i++){var rA=T.rev[i]+T.pen[i]+pipeAll[i],over=Math.max(0,rA-T.pot[i]);xCost[i]=over*cRatio;mA[i]=rA-T.cost[i]-xCost[i]}
  var mB=sub(T.rev,T.cost),m8=sub(T.p85,T.c85),mH=sub(T.pot,T.cF),hrs=function(v){return Math.round(v).toLocaleString()};
  function grp(t){return h('tr',{class:'sec'},h('td',{class:'l',colspan:String(N+2),text:t}))}
  var mtb=h('tbody',null,
@@ -1086,6 +1089,7 @@ function drawPL(){var el=document.getElementById('plv');syncNav();if(!plOn||!can
   row('Margin %',mB,ratio(mB,T.rev,rev-cost,rev)),
   row('+ Pencilled',T.pen,money),
   row('+ Pipeline (weighted)',pipeAll,money),
+  row('− Cost to deliver above 100% capacity ('+pct(cRatio)+' of that revenue)',xCost,function(v){return v?money(v):''}),
   row('Margin with pencilled and pipeline',mA,money,mc,true),
   grp('Forecast at 85% utilisation'),
   row('Revenue',T.p85,money),

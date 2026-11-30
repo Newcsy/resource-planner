@@ -440,6 +440,7 @@ def main():
         check('profit and loss: fewer paid hours, less cost', cost_tile() < cost_a, True)
         pg.click('#plv input[aria-label="Borrowed: Tom Okafor"]'); pg.wait_for_timeout(150)
         check('profit and loss: borrowed saves and is left out', [last('person_rates')['rows'][0]['borrowed'], 'left out of the profit and loss' in pg.inner_text('#plv')], [True, True])
+        check('profit and loss: cost to deliver beyond the team', 'Cost to deliver above 100% capacity' in pg.inner_text('#plv'), True)
         check('profit and loss: sections for each view', all(x in pg.inner_text('#plv').upper() for x in ['AT 100% UTILISATION', 'FORECAST AT 85% UTILISATION', 'BOOKED IN THE PLANNER']), True)
         check('profit and loss: by month and by office', all(x in pg.inner_text('#plv') for x in ['Booked in the planner', 'Forecast at 85% utilisation', 'At 100% utilisation', 'By office', 'Perth']), True)
         check('summary: revenue forecast against budget', [pg.locator('#plv details[data-k="pl-sum"] summary').inner_text(), pg.locator('#plv .plc').count()], ['Revenue forecast vs budget and team capacity', 1])

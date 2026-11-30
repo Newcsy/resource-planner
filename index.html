@@ -1020,7 +1020,7 @@ function plChart(P,width){var W=Math.max(480,Math.round(width||900)),H=220,L=66,
  line(P.cap100,'var(--pl-cap)','Team capacity at 100%',true);if(P.hasB)line(P.bud,'var(--pl-bud)','Budget');if(P.hasF)line(P.fc,'var(--pl-fc)','Forecast');
  o.push('</svg>');var d=h('div',{class:'plc-w'});d.innerHTML=o.join('');return d}
 function drawSummary(M){var P=plSummary(M),N=P.mk.length,S=P.S,el=h('section',{class:'rp-s'},h('h3',{text:'Revenue forecast vs budget and team capacity'}));
- var tot=S(P.tot),bud=S(P.bud),cap=S(P.cap),cap100=S(P.cap100),gap=tot-cap100,fteAvg=S(P.fte)/N,hcAvg=S(P.hc)/N;
+ var tot=S(P.tot),bud=S(P.bud),cap=S(P.cap),cap100=S(P.cap100),gap=S(P.gap),fteAvg=S(P.fte)/N,hcAvg=S(P.hc)/N;
  function kt(lbl,val,sub,cls){return h('div',{class:'tile'},h('small',{text:lbl}),h('b',{class:cls||null,text:val}),sub?h('small',{text:sub}):null)}
  var tiles=h('div',{class:'tiles rp-k sm'},
   kt('Actual and forecast',money(tot),P.hasB?(tot>=bud?money(tot-bud)+' over':money(bud-tot)+' under')+' budget of '+money(bud):'no budget entered yet'),

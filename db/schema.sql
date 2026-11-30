@@ -70,17 +70,17 @@ create table public.bookings (
   id         text primary key,
   person_id  text not null references public.people (id),
   project_id text not null references public.projects (id),
-  start_week date not null check (extract(isodow from start_week) = 1),
-  end_week   date not null check (extract(isodow from end_week) = 1),
-  hours      numeric(4, 1) not null check (hours >= 1 and hours <= 60),
+  start_date date not null,                -- first day; weekends and public holidays in the range don't count
+  end_date   date not null,                -- last day
+  hours_day  numeric not null check (hours_day > 0 and hours_day <= 24),  -- hours each working day (for leave, hours off)
   pencilled  boolean not null default false,
   updated_at timestamptz not null default now(),
   updated_by uuid,
-  check (end_week >= start_week)
+  constraint bookings_dates_check check (end_date >= start_date)
 );
 create index bookings_person_idx on public.bookings (person_id);
 create index bookings_project_idx on public.bookings (project_id);
-create index bookings_end_week_idx on public.bookings (end_week);
+create index bookings_end_date_idx on public.bookings (end_date);
 
 -- Public holidays per office. Either a weekday date worth 8 hours, or a week with a number of hours.
 create table public.holidays (
@@ -225,3 +225,32 @@ create policy change_log_read on public.change_log for select to authenticated
 -- Changes to these tables are pushed to every open planner.
 
 alter publication supabase_realtime add table public.people, public.projects, public.bookings, public.holidays;
+
+-- Sign-up by invitation. Only an email Greg has invited can create an account, and it gets the role it was invited with.
+create table private.invites (
+  email      text primary key,
+  name       text not null default '',
+  role       text not null default 'lead',
+  invited_at timestamptz not null default now(),
+  used_at    timestamptz
+);
+create function private.check_invite() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from private.invites where email = lower(new.email)) then
+    raise exception 'This email has not been invited to the planner' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create function private.apply_invite() returns trigger language plpgsql security definer set search_path = '' as $$
+declare i private.invites;
+begin
+  select * into i from private.invites where email = lower(new.email);
+  if found then
+    insert into public.app_users (user_id, email, name, role) values (new.id, lower(new.email), i.name, i.role)
+      on conflict (user_id) do nothing;
+    update private.invites set used_at = now() where email = i.email;
+  end if;
+  return new;
+end $$;
+create trigger planner_check_invite before insert on auth.users for each row execute function private.check_invite();
+create trigger planner_apply_invite after insert on auth.users for each row execute function private.apply_invite();

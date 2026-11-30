@@ -47,10 +47,22 @@ $$;
 \set viewer   '''00000000-0000-0000-0000-00000000000c'''
 \set stranger '''00000000-0000-0000-0000-00000000000d'''
 
+insert into private.invites (email, name, role) values
+  ('admin@example.test', 'Admin', 'admin'), ('lead@example.test', 'Lead', 'lead'), ('viewer@example.test', 'Viewer', 'viewer');
+alter table auth.users disable trigger planner_check_invite;  -- the stranger is a sign-in with no access, set up directly
 insert into auth.users (id, email) values
   (:admin, 'admin@example.test'), (:lead, 'lead@example.test'), (:viewer, 'viewer@example.test'), (:stranger, 'stranger@example.test');
-insert into public.app_users (user_id, email, name, role) values
-  (:admin, 'admin@example.test', 'Admin', 'admin'), (:lead, 'lead@example.test', 'Lead', 'lead'), (:viewer, 'viewer@example.test', 'Viewer', 'viewer');
+alter table auth.users enable trigger planner_check_invite;
+
+-- Sign-up by invitation
+select test.is('invite: invited sign-ups get their role', (select string_agg(role, ',' order by role) from public.app_users), 'admin,lead,viewer');
+select test.is('invite: marked as used', (select count(*)::text from private.invites where used_at is not null), '3');
+do $$ begin
+  begin insert into auth.users (email) values ('nobody@example.test');
+    perform test.is('invite: an email not invited is refused', 'accepted', 'refused');
+  exception when raise_exception then perform test.is('invite: an email not invited is refused', 'refused', 'refused'); end;
+end $$;
+select test.try('lead: cannot read invites', :lead, $$select * from private.invites$$, 'denied');
 
 begin;
 
@@ -72,20 +84,20 @@ select test.sees('admin: sees every sign-in',             :admin,    'public.app
 
 -- Viewer and strangers cannot write
 select test.try('viewer: add booking refused', :viewer,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t1', 's04', 'j01', '2027-01-04', '2027-01-11', 40)$$, 'denied');
-select test.try('viewer: change booking does nothing', :viewer, $$update public.bookings set hours = 8 where id = 'b001'$$, 'none');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t1', 's04', 'j01', '2027-01-04', '2027-01-15', 8)$$, 'denied');
+select test.try('viewer: change booking does nothing', :viewer, $$update public.bookings set hours_day = 4 where id = 'b001'$$, 'none');
 select test.try('viewer: remove booking does nothing', :viewer, $$delete from public.bookings where id = 'b001'$$, 'none');
 select test.try('not on the list: add booking refused', :stranger,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t2', 's04', 'j01', '2027-01-04', '2027-01-11', 40)$$, 'denied');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t2', 's04', 'j01', '2027-01-04', '2027-01-15', 8)$$, 'denied');
 select test.try('signed out: add booking refused', null,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t3', 's04', 'j01', '2027-01-04', '2027-01-11', 40)$$, 'denied');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t3', 's04', 'j01', '2027-01-04', '2027-01-15', 8)$$, 'denied');
 
 -- Lead books and manages projects
 select test.try('lead: add booking', :lead,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t4', 's04', 'j01', '2027-01-04', '2027-01-11', 40)$$, 'ok');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t4', 's04', 'j01', '2027-01-04', '2027-01-15', 8)$$, 'ok');
 select test.try('lead: save booking again (upsert)', :lead,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t4', 's04', 'j01', '2027-01-04', '2027-01-18', 32)
-    on conflict (id) do update set end_week = excluded.end_week, hours = excluded.hours$$, 'ok');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t4', 's04', 'j01', '2027-01-04', '2027-01-22', 6)
+    on conflict (id) do update set end_date = excluded.end_date, hours_day = excluded.hours_day$$, 'ok');
 select test.is('booking stamped with the lead who saved it', (select updated_by::text from public.bookings where id = 't4'), '00000000-0000-0000-0000-00000000000b');
 select test.try('lead: add project', :lead, $$insert into public.projects (id, name, client) values ('jt1', 'Test job', 'Client')$$, 'ok');
 select test.try('lead: remove booking', :lead, $$delete from public.bookings where id = 't4'$$, 'ok');
@@ -116,11 +128,11 @@ select test.try('admin: change a setting', :admin, $$insert into public.settings
 
 -- The database refuses bad data whoever sends it
 select test.try('booking that starts on a Wednesday refused', :admin,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t5', 's04', 'j01', '2027-01-06', '2027-01-11', 40)$$, 'error');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t5', 's04', 'j01', '2027-01-06', '2027-01-11', 30)$$, 'error');
 select test.try('booking that ends before it starts refused', :admin,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t6', 's04', 'j01', '2027-01-11', '2027-01-04', 40)$$, 'error');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t6', 's04', 'j01', '2027-01-11', '2027-01-04', 8)$$, 'error');
 select test.try('booking for someone who does not exist refused', :admin,
-  $$insert into public.bookings (id, person_id, project_id, start_week, end_week, hours) values ('t7', 'nobody', 'j01', '2027-01-04', '2027-01-11', 40)$$, 'error');
+  $$insert into public.bookings (id, person_id, project_id, start_date, end_date, hours_day) values ('t7', 'nobody', 'j01', '2027-01-04', '2027-01-15', 8)$$, 'error');
 select test.try('person in an unknown office refused', :admin, $$insert into public.people (id, name, office, grp) values ('pt2', 'X', 'Sydney', 'PM & Admin')$$, 'error');
 select test.try('holiday on a Saturday refused', :admin, $$insert into public.holidays (office, day, name) values ('Perth', '2027-06-12', 'Weekend')$$, 'error');
 select test.try('same holiday twice refused', :admin, $$insert into public.holidays (office, day, name) values ('Perth', '2027-06-07', 'Again')$$, 'error');

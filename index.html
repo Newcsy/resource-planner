@@ -12,7 +12,7 @@
   --bg:#f6f7f9; --panel:#ffffff; --ink:#111a24; --muted:#4f5d6b; --line:#d3dae1; --line-soft:#e9edf1;
   --accent:#0a6b87; --accent-ink:#ffffff; --accent-soft:#e2f1f5;
   --good:#1c7a4a; --good-bg:#e1f3e8; --warn:#8f5d00; --warn-bg:#fff1cf; --crit:#b3261e; --crit-bg:#fde5e3;
-  --hatch:rgba(23,33,44,.16); --shadow:0 6px 24px rgba(23,33,44,.16);
+  --hatch:rgba(23,33,44,.16); --we:#eef1f4; --shadow:0 6px 24px rgba(23,33,44,.16);
   --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
   --c0:#2f6fed; --c1:#e8a300; --c2:#2e9e5b; --c3:#7a5af5; --c4:#0f9aa8; --c5:#e8623d; --c6:#c2409a; --c7:#7d8a1c; --c8:#4b6584; --c9:#8a97a5;
@@ -23,7 +23,7 @@
   --bg:#11161c; --panel:#1a2129; --ink:#e8edf2; --muted:#9aa8b6; --line:#2e3944; --line-soft:#232c35;
   --accent:#4fb6d1; --accent-ink:#06222b; --accent-soft:#143540;
   --good:#6fd19b; --good-bg:#153526; --warn:#f0c15a; --warn-bg:#3a2e10; --crit:#ff8f86; --crit-bg:#431a17;
-  --hatch:rgba(232,237,242,.2); --shadow:0 6px 24px rgba(0,0,0,.5);
+  --hatch:rgba(232,237,242,.2); --we:#151b21; --shadow:0 6px 24px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -51,10 +51,12 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 #grid{position:relative}
 .hd{position:sticky;top:0;z-index:6;display:flex;background:var(--panel);border-bottom:1px solid var(--line)}
 .corner{position:sticky;left:0;z-index:7;background:var(--panel);border-right:1px solid var(--line);display:flex;align-items:flex-end;padding:6px 12px;font-size:12px;color:var(--muted)}
-.hd-tr{position:relative;height:46px}
-.mo{position:absolute;top:5px;font:600 12px/1 var(--cond);color:var(--ink);white-space:nowrap;padding-left:6px}
-.wk{position:absolute;top:22px;height:24px;font-size:12px;color:var(--muted);padding:4px 0 0 6px;border-left:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.hd-tr{position:relative;height:50px}
+.mo{position:absolute;top:4px;font:600 12px/1 var(--cond);color:var(--ink);white-space:nowrap;padding-left:6px}
+.wk{position:absolute;top:18px;height:14px;font-size:11px;color:var(--muted);padding:1px 0 0 5px;border-left:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .wk.now{color:var(--accent);font-weight:600}
+.dn{position:absolute;top:33px;height:17px;font-size:10.5px;color:var(--muted);text-align:center;line-height:17px;font-variant-numeric:tabular-nums;border-left:1px solid var(--line-soft)}
+.dn.now{background:var(--accent);color:#fff;border-radius:3px}
 .row{display:flex;border-bottom:1px solid var(--line-soft)}
 .who{position:sticky;left:0;z-index:4;background:var(--panel);border-right:1px solid var(--line);padding:6px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -64,27 +66,29 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 .row.person .tr{cursor:crosshair}
 .ro .row.person .tr{cursor:default}
 :root{--gh:#f1f4f7} :root[data-theme="dark"]{--gh:#202a34}
-.row.gh{background:var(--gh)} .row.gh.sticky{position:sticky;top:46px;z-index:5;border-bottom:1px solid var(--line)} .row.gh .who{background:var(--gh);font:600 13px/1.2 var(--cond)} .row.gh .who small{font:400 11.5px/1.3 var(--ui)}
+.row.gh{background:var(--gh)} .row.gh.sticky{position:sticky;top:50px;z-index:5;border-bottom:1px solid var(--line)} .row.gh .who{background:var(--gh);font:600 13px/1.2 var(--cond)} .row.gh .who small{font:400 11.5px/1.3 var(--ui)}
 .u{position:absolute;top:6px;height:20px;font-size:11.5px;text-align:center;line-height:20px;border-radius:4px;font-variant-numeric:tabular-nums}
 .u.past{background:transparent;color:var(--muted)}
 .u.good{background:var(--good-bg);color:var(--good)} .u.warn{background:var(--warn-bg);color:var(--warn)} .u.crit{background:var(--crit-bg);color:var(--crit);font-weight:600}
 .over{position:absolute;top:0;bottom:0;background:var(--crit-bg);pointer-events:none;box-shadow:inset 0 3px 0 var(--crit),inset 0 -3px 0 var(--crit);z-index:3;opacity:.9;mix-blend-mode:multiply}
 .hol{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1;background-image:repeating-linear-gradient(135deg,var(--hatch) 0 3px,transparent 3px 7px);border-left:1px solid var(--hatch)}
-.b{position:absolute;height:26px;border-radius:5px;padding:0 9px;font-size:12px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;z-index:2;display:flex;gap:6px}
-.b span{overflow:hidden;text-overflow:ellipsis;flex:1}
-.b i{font-style:normal;opacity:.85;font-variant-numeric:tabular-nums}
+.b{position:absolute;border-radius:4px;padding:2px 6px;font-size:12px;line-height:15px;overflow:hidden;cursor:grab;user-select:none;z-index:2;display:flex;gap:5px;align-items:flex-start;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.b span,.b i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
+.b .nm{flex:1;font-weight:600;min-width:0}
+.b i{font-style:normal;opacity:.85;font-variant-numeric:tabular-nums;font-weight:600}
+.b.tall{flex-direction:column;gap:1px}.b.tall .nm{flex:none;max-width:100%;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.b .sub{opacity:.85;font-size:11px;max-width:100%}
+.b.thin{padding:0 4px;font-size:10.5px;line-height:12px}
 .b.pen{opacity:.62;outline:1.5px dashed var(--ink);outline-offset:-2px}
-.b.leave{background:var(--line-soft);color:var(--muted);background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 8px)}
-.b .gap{position:absolute;top:-1px;bottom:-1px;background:var(--panel);opacity:.82;background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px);border-left:1px solid var(--line);border-right:1px solid var(--line);pointer-events:none;z-index:0}
-.b i,.b span{position:relative;z-index:1}
-.b .gap.lvgap{cursor:pointer;pointer-events:auto}
-.b.lvx{top:3px;bottom:3px;height:auto;z-index:1;align-items:flex-end;line-height:1.2;padding:0 6px 3px;font-size:11.5px;border:1px solid var(--line)}
+.b.leave{background:var(--line-soft);color:var(--muted);background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 8px);border:1px solid var(--line)}
+.b.masked{opacity:.4}
 .b.arch{opacity:.45;filter:grayscale(.6)}
 .b i{font-weight:600}
 .b.drag{opacity:.8;z-index:5;box-shadow:var(--shadow);cursor:grabbing}
-.b .hl,.b .hr{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}
+.b .hl,.b .hr{position:absolute;top:0;bottom:6px;width:6px;cursor:ew-resize;z-index:2}
+.b .hb{position:absolute;left:6px;right:6px;bottom:0;height:6px;cursor:ns-resize;z-index:2}
+.b:hover .hb{background:linear-gradient(to bottom,transparent 2px,rgba(0,0,0,.25) 2px,rgba(0,0,0,.25) 4px,transparent 4px)}
 .b .hl{left:0}.b .hr{right:0}
-.ghost{position:absolute;top:4px;height:26px;border-radius:5px;background:var(--accent-soft);border:1.5px dashed var(--accent);pointer-events:none;z-index:2}
+.ghost{position:absolute;top:4px;border-radius:4px;background:var(--accent-soft);border:1.5px dashed var(--accent);pointer-events:none;z-index:2}
 .nowcol{position:absolute;top:0;bottom:0;background:var(--accent);opacity:.07;pointer-events:none;z-index:1}
 .row.target .who{background:var(--accent-soft)}
 #pop{position:fixed;z-index:30;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:14px;display:grid;gap:10px}
@@ -190,10 +194,10 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
   <span><em style="background:var(--c0)"></em>Confirmed</span>
   <span><em style="background:var(--c0);opacity:.6;outline:1.5px dashed var(--ink);outline-offset:-2px"></em>Pencilled</span>
   <span><em style="background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px);border:1px solid var(--line)"></em>Leave or public holiday</span>
-  <span><em style="background:var(--crit-bg)"></em>Booked over a full week</span>
-  <span><em style="background:var(--c0);background-image:linear-gradient(90deg,transparent 40%,var(--panel) 40%,var(--panel) 60%,transparent 60%)"></em>Gap in a bar: public holiday or leave</span>
+  <span><em style="background:var(--crit-bg)"></em>Booked over a full day</span>
+  <span><em style="background:var(--line-soft);background-image:repeating-linear-gradient(135deg,var(--hatch) 0 2px,transparent 2px 6px)"></em>Hatched: leave or public holiday</span><span>Bar height = hours a day. Drag the bottom edge to change it.</span>
   <span><em style="background:var(--good-bg)"></em>Utilisation on target: 85–105%, Chennai 50–75%. Amber under, red over</span>
-  <span>Drag across empty weeks to book. Drag a bar to move it or change who it's for. Drag its ends to stretch it. Click a bar to edit.</span>
+  <span>Drag across empty days to book. Drag a bar to move it or change who it's for. Drag its ends to stretch it. Click a bar to edit.</span>
 </footer>
 <section id="rep" aria-label="Report" hidden></section>
 <section id="lvv" aria-label="Leave calendar" hidden></section>
@@ -214,13 +218,13 @@ label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4
 <script>
 (function(){
 'use strict';
-var COLW={s:54,m:80,l:116},zoom='m',LEFTW=250,LANE=30,WEEKS=64,BACK=3,DAY=864e5;
+var DW={s:16,m:26,l:40},PXH={s:4,m:6,l:7},zoom='m',WE=10,LEFTW=250,WEEKS=64,BACK=3,DAY=864e5,NDAYS=WEEKS*7,MINPX=14;
 var GROUPS=['PM & Admin','Leads & General Eng','Eng - Struct/Civil','Eng - Mech/Piping/Process','Drafting - Struct/Civil','Drafting - Piping/Mech/Process','Offshore - Chennai','Electrical & Controls','Overhead (not counted)'];
 var OFFICES=['Perth','Chennai','Manila'],OVER='Overhead (not counted)',NCOL=10;
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var demand=new Map(),settings={},repOn=false,repMode='weighted';
 var SB=null,uid=null,me=null,isAdmin=false,readOnly=true,conn='ok',got={people:false,projects:false,bookings:false},failed=false,holRows=new Map();
-var people=new Map(),projects=new Map(),bookings=new Map(),holidays=[],holH=new Map();
+var people=new Map(),projects=new Map(),bookings=new Map(),holidays=[],holH=new Map(),holD=new Map();
 var groupBy='office',fOffice='',fText='',drawer=null,lastProj=null,drag=null,pending=false,undoFn=null,toastT=null,formState=null;
 var sc=document.getElementById('sc'),grid=document.getElementById('grid'),pop=document.getElementById('pop'),dr=document.getElementById('dr'),toast=document.getElementById('toast'),note=document.getElementById('note'),statusEl=document.getElementById('status');
 var gate=document.getElementById('gate'),giE=document.getElementById('giE'),giP=document.getElementById('giP'),giErr=document.getElementById('giErr'),giB=document.getElementById('giB'),acctB=document.getElementById('oAcct');
@@ -237,17 +241,33 @@ function fmt(s){var d=new Date(parse(s));return d.getUTCDate()+' '+MON[d.getUTCM
 function fmtY(s){var d=new Date(parse(s));return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()}
 var THIS=monday(todayIso()),W0=addW(THIS,-BACK),weeks=[];for(var wi=0;wi<WEEKS;wi++)weeks.push(addW(W0,wi));
 function idx(s){return wdiff(W0,s)}
-function cw(){return COLW[zoom]}
+function dw(){return DW[zoom]}
+function cw(){return 5*DW[zoom]+WE}
+// Days. A booking runs from one date to another at hours a day; only Monday to Friday count.
+// i is a day number from W0 (a Monday); wn() and fromWn() count working days so a drag skips weekends.
+var DAYS=[];for(var di0=0;di0<NDAYS;di0++)DAYS.push(iso(parse(W0)+di0*DAY));
+function didx(s){return Math.round((parse(s)-parse(W0))/DAY)}
+function dIso(i){return i>=0&&i<NDAYS?DAYS[i]:iso(parse(W0)+i*DAY)}
+function xOf(i){var w=Math.floor(i/7),d=i-w*7,a=dw();return w*cw()+(d<5?d*a:5*a+(d-5)*WE/2)}
+function wn(i){var w=Math.floor(i/7),d=i-w*7;return w*5+Math.min(d,4)}
+function fromWn(n){var w=Math.floor(n/5);return w*7+(n-w*5)}
+function addD(s,n){return iso(parse(s)+n*DAY)}
+function isWd(s){var d=new Date(parse(s)).getUTCDay();return d>0&&d<6}
+function wdays(s,e){var n=0;for(var t=parse(s),z=parse(e);t<=z;t+=DAY){var d=new Date(t).getUTCDay();if(d&&d<6)n++}return n}
+function fteOf(p){return p.fte==null?1:+p.fte}
+function hstr(v){return (Math.round(v*100)/100)+''}
 function rid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
-function buildHol(){holH=new Map();holidays.forEach(function(it){var w,hh;if(it.d){var t=parse(it.d),wd=new Date(t).getUTCDay();if(wd===0||wd===6)return;w=monday(it.d);hh=8}else if(it.w){w=it.w;hh=+it.h||8}else return;var k=it.office+'|'+w,o=holH.get(k)||{h:0,names:[],days:[],wh:0};o.h+=hh;o.names.push(it.name||'Public holiday');if(it.d)o.days.push((new Date(parse(it.d)).getUTCDay()+6)%7);else o.wh+=hh;holH.set(k,o)})}
+function buildHol(){holH=new Map();holD=new Map();holidays.forEach(function(it){if(it.d){var kd=it.office+'|'+it.d,ad=holD.get(kd)||[];ad.push(it.name||'Public holiday');holD.set(kd,ad)}else if(it.w){for(var q=0,nq=Math.min(5,Math.round((+it.h||8)/8));q<nq;q++){var kw=it.office+'|'+addD(it.w,4-q),aw=holD.get(kw)||[];aw.push(it.name||'Public holiday');holD.set(kw,aw)}}var w,hh;if(it.d){var t=parse(it.d),wd=new Date(t).getUTCDay();if(wd===0||wd===6)return;w=monday(it.d);hh=8}else if(it.w){w=it.w;hh=+it.h||8}else return;var k=it.office+'|'+w,o=holH.get(k)||{h:0,names:[],days:[],wh:0};o.h+=hh;o.names.push(it.name||'Public holiday');if(it.d)o.days.push((new Date(parse(it.d)).getUTCDay()+6)%7);else o.wh+=hh;holH.set(k,o)})}
 function full(p){return 40*(p.fte==null?1:+p.fte)}
-function capOf(p,w){var o=holH.get(p.office+'|'+w);return Math.max(0,full(p)-(o?Math.min(o.h,40)*(full(p)/40):0))}
 function kindOf(b){var pr=projects.get(b.j);return pr?pr.kind||'job':'job'}
 function byPerson(){var m=new Map();bookings.forEach(function(b,id){var a=m.get(b.p);if(!a){a=[];m.set(b.p,a)}a.push(Object.assign({id:id},b))});return m}
-function stats(p,list){var n=WEEKS,o={job:new Float32Array(n),pen:new Float32Array(n),adm:new Float32Array(n),lv:new Float32Array(n),cap:new Float32Array(n),avail:new Float32Array(n),eff:new Float32Array(n),peff:new Float32Array(n),used:new Float32Array(n),over:[]},i,f=full(p);
- (list||[]).forEach(function(b){var k=kindOf(b),a=Math.max(0,idx(b.s)),z=Math.min(n-1,idx(b.e));for(i=a;i<=z;i++){if(k==='leave')o.lv[i]+=+b.h;else if(k==='admin')o.adm[i]+=+b.h;else if(b.t==='p')o.pen[i]+=+b.h;else o.job[i]+=+b.h}});
- for(i=0;i<n;i++){var c=capOf(p,weeks[i]),lv=Math.min(c,o.lv[i]),av=Math.max(0,c-lv),sh=f?av/f:0,bkd=o.job[i]+o.pen[i]+o.adm[i];o.cap[i]=c;o.avail[i]=av;o.eff[i]=o.job[i]*sh;o.peff[i]=o.pen[i]*sh;o.used[i]=bkd*sh+lv;o.over[i]=bkd>f+0.5}
+function stats(p,list){var n=WEEKS,N=NDAYS,F=function(k){return new Float32Array(k)},o={job:F(n),pen:F(n),adm:F(n),lv:F(n),cap:F(n),avail:F(n),eff:F(n),peff:F(n),used:F(n),over:[],dJob:F(N),dPen:F(N),dAdm:F(N),dLv:F(N),dCap:F(N),dOver:[]},i,f8=8*fteOf(p);
+ (list||[]).forEach(function(b){var k=kindOf(b),a=Math.max(0,didx(b.s)),z=Math.min(N-1,didx(b.e)),arr=k==='leave'?o.dLv:k==='admin'?o.dAdm:b.t==='p'?o.dPen:o.dJob;for(i=a;i<=z;i++)if(i%7<5)arr[i]+=+b.h});
+ for(i=0;i<n;i++)o.over[i]=false;
+ for(i=0;i<N;i++){if(i%7>4)continue;var w=Math.floor(i/7),c=holD.has(p.office+'|'+DAYS[i])?0:f8,lv=Math.min(c,o.dLv[i]),av=c-lv,sh=f8?av/f8:0,bk=o.dJob[i]+o.dPen[i]+o.dAdm[i];
+  o.dCap[i]=c;o.job[w]+=o.dJob[i];o.pen[w]+=o.dPen[i];o.adm[w]+=o.dAdm[i];o.lv[w]+=lv;o.cap[w]+=c;o.avail[w]+=av;o.eff[w]+=o.dJob[i]*sh;o.peff[w]+=o.dPen[i]*sh;o.used[w]+=bk*sh+lv;
+  var ov=c>0&&bk>f8+0.01;o.dOver[i]=ov;if(ov)o.over[w]=true}
  return o}
 
 function setStatus(){var c='pill',t='Loading';if(failed){c+=' off';t='Not connected'}else if(!uid){c+=' off';t='Not signed in'}else if(me===false){c+=' off';t='No access'}else if(got.people&&got.projects&&got.bookings){if(conn==='down'){c+=' ro';t='Reconnecting'}else if(readOnly){c+=' ro';t='View only'}else{c+=' live';t='Live'}}statusEl.className=c;statusEl.textContent=t;document.body.classList.toggle('ro',readOnly)}
@@ -260,8 +280,8 @@ var T={
  projects:{to:function(d){return{name:d.name,client:d.client||'',kind:d.kind||'job',status:d.status||'confirmed',color:+d.color||0,archived:!!d.archived}},
   from:function(r){var d={name:r.name,client:r.client||'',kind:r.kind,status:r.status,color:r.color};if(r.archived)d.archived=true;
    ['job_no','value_aud','win_prob','start_date','duration_weeks','hours_basis'].forEach(function(k){if(r[k]!=null)d[k]=r[k]});d.include=r.include!==false;return d}},
- bookings:{to:function(d){return{person_id:d.p,project_id:d.j,start_week:d.s,end_week:d.e,hours:+d.h,pencilled:d.t==='p'}},
-  from:function(r){var d={p:r.person_id,j:r.project_id,s:r.start_week,e:r.end_week,h:+r.hours,t:r.pencilled?'p':'c'};if(r.updated_by)d.by=r.updated_by;if(r.updated_at)d.at=Date.parse(r.updated_at);return d}}
+ bookings:{to:function(d){return{person_id:d.p,project_id:d.j,start_date:d.s,end_date:d.e,hours_day:+d.h,pencilled:d.t==='p'}},
+  from:function(r){var d={p:r.person_id,j:r.project_id,s:r.start_date,e:r.end_date,h:+r.hours_day,t:r.pencilled?'p':'c'};if(r.updated_by)d.by=r.updated_by;if(r.updated_at)d.at=Date.parse(r.updated_at);return d}}
 };
 function holFrom(r){var it={office:r.office,name:r.name};if(r.day)it.d=r.day;else{it.w=r.week;it.h=+r.hours}if(r.source)it.src=r.source;if(r.needs_check)it.check=true;return it}
 function holTo(it){return{office:it.office,day:it.d||null,week:it.d?null:it.w,hours:it.d?8:(+it.h||8),name:it.name||'Public holiday',source:it.src||null,needs_check:!!it.check}}
@@ -297,71 +317,87 @@ function visible(){var q=fText.trim().toLowerCase(),bp=q?byPerson():null,arr=[];
 function band(g){var b=settings.bands||{};return b[g]||(g==='Offshore - Chennai'||g==='Chennai'?[0.5,0.75]:(b['default']||[0.85,1.05]))}
 function uclass(v,g){var b=band(g);return v>b[1]+1e-9?'crit':v>=b[0]-1e-9?'good':'warn'}
 
+function gridBg(){var a=dw(),c=cw(),st=[];for(var k=0;k<5;k++)st.push((k?'var(--line-soft) ':'var(--line) ')+(k*a)+'px '+(k*a+1)+'px','transparent '+(k*a+1)+'px '+((k+1)*a)+'px');st.push('var(--we) '+(5*a)+'px '+c+'px');return 'linear-gradient(to right,'+st.join(',')+')'}
+// One person's bars: each booking is cut into pieces at weekends, public holidays and (for work) whole days of leave,
+// and the pieces are stacked so their heights add up to the hours booked each day, like Float.
+function layout(p,mine,st){var segs=[],px=PXH[zoom];
+ mine.forEach(function(b){var pr=projects.get(b.j)||{name:'Unknown job',color:9,kind:'job'},lv=pr.kind==='leave',a0=Math.max(0,didx(b.s)),z0=Math.min(NDAYS-1,didx(b.e));if(z0<0||a0>=NDAYS||z0<a0)return;var run=null,got=0;
+  for(var d=a0;d<=z0+1;d++){var ok=d<=z0&&d%7<5&&st.dCap[d]>0&&(lv||st.dLv[d]<st.dCap[d]-0.01);if(ok){if(!run)run={b:b,pr:pr,lv:lv,a:d,z:d};else run.z=d}else if(run){segs.push(run);got++;run=null}}
+  if(!got){var aa=a0,zz=z0;while(aa<zz&&aa%7>4)aa++;while(zz>aa&&zz%7>4)zz--;segs.push({b:b,pr:pr,lv:lv,a:aa,z:zz,masked:true})}});
+ segs.sort(function(x,y){return (y.lv-x.lv)||(x.b.s<y.b.s?-1:x.b.s>y.b.s?1:0)||(x.b.id<y.b.id?-1:x.b.id>y.b.id?1:0)||(x.a-y.a)});
+ var placed=[],maxB=0;segs.forEach(function(s){var ht=Math.max(MINPX,(+s.b.h)*px),ov=placed.filter(function(q){return q.a<=s.z&&q.z>=s.a}),tops=[0].concat(ov.map(function(q){return q.top+q.ht})).sort(function(a,b){return a-b}),top=0;
+  for(var k=0;k<tops.length;k++){var t=tops[k];if(!ov.some(function(q){return q.top<t+ht&&q.top+q.ht>t})){top=t;break}}s.top=top;s.ht=ht;placed.push(s);maxB=Math.max(maxB,top+ht)});
+ return{segs:segs,h:maxB}}
 function render(){
- var c=cw(),tw=WEEKS*c,bp=byPerson(),ppl=visible(),now=idx(THIS),frag=document.createDocumentFragment(),i;
+ var c=cw(),a=dw(),px=PXH[zoom],tw=WEEKS*c,bp=byPerson(),ppl=visible(),now=idx(THIS),td=didx(todayIso()),frag=document.createDocumentFragment(),i,bg=gridBg(),firstBar=true;
  var keep={l:sc.scrollLeft,t:sc.scrollTop};
  grid.style.width=(LEFTW+tw)+'px';
  var hd=h('div',{class:'hd'}),ht=h('div',{class:'hd-tr',style:'width:'+tw+'px'});
- hd.append(h('div',{class:'corner',style:'width:'+LEFTW+'px;flex:none',text:ppl.length+(ppl.length===1?' person':' people')+' · week starting'}),ht);
- var lastM=-1;for(i=0;i<WEEKS;i++){var d=new Date(parse(weeks[i]));if(d.getUTCMonth()!==lastM){lastM=d.getUTCMonth();ht.append(h('div',{class:'mo',style:'left:'+(i*c)+'px',text:MON[lastM]+' '+d.getUTCFullYear()}))}
-  ht.append(h('div',{class:'wk'+(i===now?' now':''),style:'left:'+(i*c)+'px;width:'+c+'px',text:zoom==='s'?String(d.getUTCDate()):fmt(weeks[i])}))}
+ hd.append(h('div',{class:'corner',style:'width:'+LEFTW+'px;flex:none',text:ppl.length+(ppl.length===1?' person':' people')}),ht);
+ var lastM=-1,WDN=['Mon','Tue','Wed','Thu','Fri'];for(i=0;i<WEEKS;i++){var d=new Date(parse(weeks[i]));if(d.getUTCMonth()!==lastM){lastM=d.getUTCMonth();ht.append(h('div',{class:'mo',style:'left:'+(i*c)+'px',text:MON[lastM]+' '+d.getUTCFullYear()}))}
+  ht.append(h('div',{class:'wk'+(i===now?' now':''),style:'left:'+(i*c)+'px;width:'+c+'px',text:'w/c '+fmt(weeks[i])}));
+  for(var k=0;k<5;k++){var di=i*7+k,dd=new Date(parse(DAYS[di]));ht.append(h('div',{class:'dn'+(di===td?' now':''),title:WDN[k]+' '+fmtY(DAYS[di]),style:'left:'+(i*c+k*a)+'px;width:'+a+'px',text:(zoom==='l'?WDN[k].charAt(0)+' ':'')+dd.getUTCDate()}))}}
  frag.append(hd);
  if(!ppl.length){frag.append(h('div',{class:'empty',text:got.people?(people.size?'Nobody matches that filter.':'No people yet. Open People to add your team.'):'Loading the schedule…'}));grid.textContent='';grid.append(frag);return}
  var keys=groupBy==='office'?OFFICES.slice():GROUPS.slice(),buckets=new Map();
  ppl.forEach(function(p){var k=(groupBy==='office'?p.office:p.group)||'Other';if(keys.indexOf(k)<0)keys.push(k);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(p)});
  var all={job:new Float32Array(WEEKS),avail:new Float32Array(WEEKS)},allRow=h('div',{class:'row gh sticky'});frag.append(allRow);
  keys.forEach(function(k){var list=buckets.get(k);if(!list)return;var g={job:new Float32Array(WEEKS),avail:new Float32Array(WEEKS)},gr=h('div',{class:'row gh'});frag.append(gr);
-  list.forEach(function(p){var mine=bp.get(p.id)||[],st=stats(p,mine),tr=h('div',{class:'tr',style:'width:'+tw+'px;background-size:'+c+'px 100%',data:{p:p.id}}),j;
+  list.forEach(function(p){var mine=bp.get(p.id)||[],st=stats(p,mine),f8=8*fteOf(p),tr=h('div',{class:'tr',style:'width:'+tw+'px;background-image:'+bg+';background-size:'+c+'px 100%',data:{p:p.id}}),j;
    if(p.group!==OVER)for(j=0;j<WEEKS;j++){g.job[j]+=st.eff[j];g.avail[j]+=st.avail[j];all.job[j]+=st.eff[j];all.avail[j]+=st.avail[j]}
-   for(j=0;j<WEEKS;j++){if(st.over[j])tr.append(h('div',{class:'over',style:'left:'+(j*c)+'px;width:'+c+'px'}));var ho=holH.get(p.office+'|'+weeks[j]);if(ho){var dw2=c/5;ho.days.forEach(function(d){if(d<5)tr.append(h('div',{class:'hol',title:ho.names.join(', '),style:'left:'+Math.round(j*c+d*dw2)+'px;width:'+Math.max(3,Math.round(dw2))+'px'}))});if(ho.wh){var hw=Math.max(3,Math.round(dw2*Math.min(5,ho.wh/8)));tr.append(h('div',{class:'hol',style:'left:'+((j+1)*c-hw)+'px;width:'+hw+'px'}))}}}
-   mine.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:(a.e<b.e?1:-1)});var ends=[],firstBar=true;
-   var lvAt={};mine.forEach(function(b){if((projects.get(b.j)||{}).kind!=='leave')return;for(var k=Math.max(0,idx(b.s));k<=Math.min(WEEKS-1,idx(b.e));k++)lvAt[k]=b.id});
-   mine.forEach(function(b){var a=idx(b.s),z=idx(b.e);if(z<0||a>=WEEKS)return;var ca=Math.max(0,a),cz=Math.min(WEEKS-1,z),l=0,isLv=(projects.get(b.j)||{}).kind==='leave';
-    if(isLv){var lvLabel=b.h+'h '+((projects.get(b.j)||{}).name||'Leave'),tipL=((projects.get(b.j)||{}).name||'Leave')+'\n'+b.h+' h off each week\nWeek of '+fmtY(b.s)+(b.e!==b.s?' to week of '+fmtY(b.e):'');
-     var segs=[];if(b.h>=full(p)-0.01)segs.push([ca*c+2,(cz-ca+1)*c-4]);else for(var k2=ca;k2<=cz;k2++){var lw2=Math.max(6,Math.round(c*Math.min(b.h,40)/40));segs.push([(k2+1)*c-lw2,lw2-2])}
-     segs.forEach(function(sg,si){tr.append(h('div',{class:'b leave lvx',tabindex:readOnly?null:-1,role:'button','aria-label':tipL.replace(/\n/g,', ')+', '+p.name,title:tipL,data:{id:b.id},style:'left:'+sg[0]+'px;width:'+sg[1]+'px'},si===0&&sg[1]>=40?h('span',{text:lvLabel}):null))});return}
-    while(ends[l]!=null&&ends[l]>=ca)l++;ends[l]=cz;
-    var pr=projects.get(b.j)||{name:'Unknown job',color:9,kind:'job'},cls='b'+(pr.kind==='leave'?' leave':'')+(b.t==='p'&&pr.kind!=='leave'?' pen':'')+(pr.archived?' arch':''),ci=(+pr.color||0)%NCOL;
-    var tip=pr.name+(pr.client?' · '+pr.client:'')+'\n'+b.h+(pr.kind==='leave'?' h off each week':' h a week')+(b.t==='p'?', pencilled':'')+'\nWeek of '+fmtY(b.s)+(b.e!==b.s?' to week of '+fmtY(b.e):'')+(pr.archived?'\nArchived job: still counts in utilisation':'');
-    var el=h('div',{class:cls,tabindex:readOnly?null:(firstBar?(firstBar=false,0):-1),role:'button','aria-label':pr.name+', '+b.h+' hours a week, '+fmt(b.s)+' to '+fmt(addW(b.e,0))+', '+p.name,title:tip,data:{id:b.id},style:'left:'+(ca*c+2)+'px;width:'+((cz-ca+1)*c-4)+'px;top:'+(l*LANE+4)+'px'+(pr.kind==='leave'?'':';background:var(--c'+ci+');color:var(--t'+ci+')')},h('i',{text:b.h+'h'}),h('span',{text:(pr.archived?'(archived) ':'')+pr.name+(pr.client&&zoom==='l'?' · '+pr.client:'')}));
-    if(pr.kind!=='leave'){var dw=c/5,cuts=[];for(var k=ca;k<=cz;k++){var x0=(k-ca)*c,ho2=holH.get(p.office+'|'+weeks[k]),used=0;
-      if(ho2){ho2.days.forEach(function(d){if(d<5){cuts.push([x0+d*dw,dw,ho2.names.join(', ')]);used++}});if(ho2.wh)cuts.push([x0+c-dw*Math.min(5,ho2.wh/8),dw*Math.min(5,ho2.wh/8),ho2.names.join(', ')])}
-      var lvh=Math.min(Math.max(0,st.cap[k]),st.lv[k]);if(lvh>0){var lw=Math.min(c,dw*lvh/8);cuts.push([x0+c-lw-(ho2&&ho2.wh?dw*Math.min(5,ho2.wh/8):0),lw,'Leave '+Math.round(lvh)+' h: click to edit',lvAt[k]])}}
-     cuts.forEach(function(q){el.append(h('div',{class:'gap'+(q[3]?' lvgap':''),title:q[2],data:q[3]?{lv:q[3]}:null,style:'left:'+Math.round(q[0]-2)+'px;width:'+Math.max(3,Math.round(q[1]))+'px'}))})}
-    if(!readOnly)el.append(h('div',{class:'hl'}),h('div',{class:'hr'}));tr.append(el)});
-   var free=0;for(j=Math.max(0,now);j<Math.min(WEEKS,now+4);j++)free+=Math.max(0,st.cap[j]-st.used[j]);var rh=Math.max((p.group===OVER||free>=1)?64:46,Math.max(1,ends.length)*LANE+8);
+   for(j=0;j<NDAYS;j++){if(j%7>4)continue;var hn=holD.get(p.office+'|'+DAYS[j]);if(hn)tr.append(h('div',{class:'hol',title:hn.join(', '),style:'left:'+xOf(j)+'px;width:'+a+'px'}));if(st.dOver[j])tr.append(h('div',{class:'over',title:'Over '+hstr(f8)+' h on '+fmtY(DAYS[j]),style:'left:'+xOf(j)+'px;width:'+a+'px'}))}
+   var L=layout(p,mine,st);
+   L.segs.forEach(function(s){var b=s.b,pr=s.pr,ci=(+pr.color||0)%NCOL,w=xOf(s.z)+a-xOf(s.a)-2,hh=s.ht-2;
+    var cls='b'+(s.lv?' leave':'')+(b.t==='p'&&!s.lv?' pen':'')+(pr.archived?' arch':'')+(s.masked?' masked':'')+(hh>=30?' tall':'')+(hh<16?' thin':'');
+    var unit=s.lv?' h off a day':' h a day',nd=wdays(b.s,b.e);
+    var tip=pr.name+(pr.client?' · '+pr.client:'')+'\n'+hstr(b.h)+unit+(b.t==='p'&&!s.lv?', pencilled':'')+'\n'+fmtY(b.s)+(b.e!==b.s?' to '+fmtY(b.e):'')+' ('+nd+(nd===1?' working day':' working days')+')'+(s.masked?'\nHidden by leave or public holidays on every day':'')+(pr.archived?'\nArchived job: still counts in utilisation':'');
+    var label=(pr.archived?'(archived) ':'')+pr.name,sub=s.lv?'':(pr.client||'');
+    var el=h('div',{class:cls,tabindex:readOnly?null:(firstBar?(firstBar=false,0):-1),role:'button','aria-label':pr.name+', '+hstr(b.h)+unit+', '+fmt(b.s)+' to '+fmt(b.e)+', '+p.name,title:tip,data:{id:b.id},
+     style:'left:'+(xOf(s.a)+1)+'px;width:'+w+'px;top:'+(4+s.top)+'px;height:'+hh+'px'+(s.lv?'':';background:var(--c'+ci+');color:var(--t'+ci+')')},
+     w>=22?h('span',{class:'nm',text:label}):null,w>=22&&hh>=30?h('span',{class:'sub',text:hstr(b.h)+'h'+(sub?' · '+sub:'')}):(w>=44?h('i',{text:hstr(b.h)+'h'}):null));
+    if(!readOnly)el.append(h('div',{class:'hl'}),h('div',{class:'hr'}),h('div',{class:'hb',title:'Drag up or down to change the hours a day'}));tr.append(el)});
+   var free=0;for(j=Math.max(0,now);j<Math.min(WEEKS,now+4);j++)free+=Math.max(0,st.cap[j]-st.used[j]);var rh=Math.max(8*px+12,L.h+10,(p.group===OVER||free>=1)?56:46);
    var sub=[p.role||'',p.office||''].filter(Boolean).join(' · ');
    frag.append(h('div',{class:'row person',style:'height:'+rh+'px',data:{p:p.id}},h('div',{class:'who',title:'Click for '+p.name+'’s utilisation and leave',style:'width:'+LEFTW+'px;flex:none'},h('b',{text:p.name}),h('small',{text:sub}),p.group===OVER?h('small',{text:'Overhead, not counted'}):(free>=1?h('small',{class:'free',text:Math.round(free)+' h free in the next 4 weeks'}):null)),tr))});
   fillUtil(gr,k,list.length,g,c,tw)});
  fillUtil(allRow,'Everyone',ppl.length,all,c,tw,true);
- frag.append(h('div',{class:'nowcol',style:'left:'+(LEFTW+now*c)+'px;width:'+c+'px'}));
+ if(td>=0&&td<NDAYS)frag.append(h('div',{class:'nowcol',style:'left:'+(LEFTW+xOf(td))+'px;width:'+a+'px'}));
  grid.textContent='';grid.append(frag);sc.scrollLeft=keep.l;sc.scrollTop=keep.t}
 function fillUtil(row,name,n,g,c,tw,top){var tr=h('div',{class:'tr',style:'width:'+tw+'px;height:32px;background-size:'+c+'px 100%'}),j;
  var bd=band(name),nowI=idx(THIS);for(j=0;j<WEEKS;j++){if(g.avail[j]<=0){continue}var v=g.job[j]/g.avail[j];if(j<nowI){if(v>0)tr.append(h('div',{class:'u past',title:'Past week',style:'left:'+(j*c+3)+'px;width:'+(c-6)+'px',text:Math.round(v*100)+'%'}));continue}tr.append(h('div',{title:name+', week of '+fmtY(weeks[j])+': '+Math.round(v*100)+'% of available hours on confirmed work. Target '+Math.round(bd[0]*100)+'–'+Math.round(bd[1]*100)+'%',class:'u '+uclass(v,name),style:'left:'+(j*c+3)+'px;width:'+(c-6)+'px',text:Math.round(v*100)+'%'}))}
  row.append(h('div',{class:'who',style:'width:'+LEFTW+'px;flex:none'},h('b',{text:name}),h('small',{text:n+(n===1?' person':' people')+' · utilisation'+(top?' on confirmed work':'')})),tr)}
 
-function colAt(x){var r=sc.getBoundingClientRect();return Math.max(0,Math.min(WEEKS-1,Math.floor((x-r.left+sc.scrollLeft-LEFTW)/cw())))}
+function dayAt(x){var r=sc.getBoundingClientRect(),q=x-r.left+sc.scrollLeft-LEFTW,c=cw(),w=Math.floor(q/c),d=Math.min(4,Math.max(0,Math.floor((q-w*c)/dw())));return Math.max(0,Math.min(NDAYS-3,w*7+d))}
 function rowAt(y){var rows=grid.querySelectorAll('.row.person'),i,r;for(i=0;i<rows.length;i++){r=rows[i].getBoundingClientRect();if(y>=r.top&&y<r.bottom)return rows[i]}return null}
+function shiftDay(s,n){return dIso(fromWn(wn(didx(s))+n))}
 sc.addEventListener('click',function(ev){var who=ev.target.closest&&ev.target.closest('.row.person .who');if(!who)return;var b=who.parentNode.querySelector('.b');if(b)b.focus();openDrawer('person',{p:who.parentNode.dataset.p})});
-sc.addEventListener('pointerdown',function(ev){if(readOnly||ev.button!==0)return;closePop();var t=ev.target,bar=t.closest&&t.closest('.b'),tr=t.closest&&t.closest('.row.person .tr');if(!tr)return;if(t.dataset&&t.dataset.lv){bar=tr.querySelector('.b.lvx[data-id="'+t.dataset.lv+'"]')||bar;t=bar}
+sc.addEventListener('pointerdown',function(ev){if(readOnly||ev.button!==0)return;closePop();var t=ev.target,bar=t.closest&&t.closest('.b'),tr=t.closest&&t.closest('.row.person .tr');if(!tr)return;
  var x=ev.clientX-sc.getBoundingClientRect().left;if(x<LEFTW)return;
- if(bar){var b=bookings.get(bar.dataset.id);if(!b)return;var mode=t.classList.contains('hl')?'l':t.classList.contains('hr')?'r':'m';
-  drag={mode:mode,id:bar.dataset.id,el:bar,b:b,x0:ev.clientX,y0:ev.clientY,c0:colAt(ev.clientX),moved:false,row:tr.parentNode,toRow:tr.parentNode,left:parseFloat(bar.style.left),width:parseFloat(bar.style.width),ds:0,de:0}}
- else{var c0=colAt(ev.clientX),g=h('div',{class:'ghost'});tr.append(g);drag={mode:'n',p:tr.parentNode.dataset.p||tr.dataset.p,el:g,c0:c0,c1:c0,x0:ev.clientX,y0:ev.clientY,moved:true};placeGhost()}
+ if(bar){var b=bookings.get(bar.dataset.id);if(!b)return;var mode=t.classList.contains('hl')?'l':t.classList.contains('hr')?'r':t.classList.contains('hb')?'h':'m';
+  var els=[].slice.call(tr.querySelectorAll('.b[data-id="'+bar.dataset.id+'"]'));
+  drag={mode:mode,id:bar.dataset.id,el:bar,els:els,b:b,x0:ev.clientX,y0:ev.clientY,d0:dayAt(ev.clientX),moved:false,row:tr.parentNode,toRow:tr.parentNode,left:parseFloat(bar.style.left),width:parseFloat(bar.style.width),n:0,sd:null,ed:null,nh:+b.h,hs:els.map(function(e){return parseFloat(e.style.height)})}}
+ else{var d0=dayAt(ev.clientX),g=h('div',{class:'ghost',style:'height:'+(8*PXH[zoom]-2)+'px'});tr.append(g);drag={mode:'n',p:tr.parentNode.dataset.p||tr.dataset.p,el:g,d0:d0,d1:d0,x0:ev.clientX,y0:ev.clientY,moved:true};placeGhost()}
  ev.preventDefault()});
-function placeGhost(){var a=Math.min(drag.c0,drag.c1),z=Math.max(drag.c0,drag.c1),c=cw();drag.el.style.left=(a*c+2)+'px';drag.el.style.width=((z-a+1)*c-4)+'px'}
-window.addEventListener('pointermove',function(ev){if(!drag)return;var c=cw(),col=colAt(ev.clientX);
- if(drag.mode==='n'){drag.c1=col;placeGhost();return}
- if(!drag.moved){if(Math.abs(ev.clientX-drag.x0)+Math.abs(ev.clientY-drag.y0)<5)return;drag.moved=true;drag.el.classList.add('drag')}
- var d=col-drag.c0,a=idx(drag.b.s),z=idx(drag.b.e);
- if(drag.mode==='m'){drag.ds=d;drag.de=d;drag.el.style.transform='translate('+(d*c)+'px,'+(function(){var r=rowAt(ev.clientY);if(r&&r!==drag.toRow){drag.toRow.classList.remove('target');drag.toRow=r;if(r!==drag.row)r.classList.add('target')}return drag.toRow.getBoundingClientRect().top-drag.row.getBoundingClientRect().top})()+'px)'}
- else if(drag.mode==='l'){d=Math.min(d,z-a);drag.ds=d;drag.el.style.left=(drag.left+d*c)+'px';drag.el.style.width=(drag.width-d*c)+'px'}
- else{d=Math.max(d,a-z);drag.de=d;drag.el.style.width=(drag.width+d*c)+'px'}});
+function placeGhost(){var a=Math.min(drag.d0,drag.d1),z=Math.max(drag.d0,drag.d1);drag.el.style.left=(xOf(a)+1)+'px';drag.el.style.width=(xOf(z)+dw()-xOf(a)-2)+'px'}
+window.addEventListener('pointermove',function(ev){if(!drag)return;var day=dayAt(ev.clientX);
+ if(drag.mode==='n'){drag.d1=day;placeGhost();return}
+ if(!drag.moved){if(Math.abs(ev.clientX-drag.x0)+Math.abs(ev.clientY-drag.y0)<5)return;drag.moved=true;drag.els.forEach(function(e){e.classList.add('drag')})}
+ var b=drag.b,px=PXH[zoom];
+ if(drag.mode==='m'){var n=wn(day)-wn(drag.d0);drag.n=n;var dx=xOf(fromWn(wn(drag.d0)+n))-xOf(drag.d0);
+  var r=rowAt(ev.clientY);if(r&&r!==drag.toRow){drag.toRow.classList.remove('target');drag.toRow=r;if(r!==drag.row)r.classList.add('target')}var dy=drag.toRow.getBoundingClientRect().top-drag.row.getBoundingClientRect().top;
+  drag.els.forEach(function(e){e.style.transform='translate('+dx+'px,'+dy+'px)'})}
+ else if(drag.mode==='l'){var sd=Math.min(day,Math.max(didx(b.s),didx(b.e)));drag.sd=sd;var x1=drag.left+drag.width;drag.el.style.left=(xOf(sd)+1)+'px';drag.el.style.width=Math.max(8,x1-xOf(sd)-1)+'px'}
+ else if(drag.mode==='r'){var ed=Math.max(day,Math.min(didx(b.e),didx(b.s)));drag.ed=ed;drag.el.style.width=Math.max(8,xOf(ed)+dw()-drag.left-1)+'px'}
+ else if(drag.mode==='h'){var nh=Math.round(((+b.h)*px+(ev.clientY-drag.y0))/px*2)/2;nh=Math.max(0.5,Math.min(24,nh));drag.nh=nh;
+  drag.els.forEach(function(e){e.style.height=(Math.max(MINPX,nh*px)-2)+'px';var lab=e.querySelector('.sub')||e.querySelector('i');if(lab)lab.textContent=hstr(nh)+'h'+(lab.classList.contains('sub')&&lab.textContent.indexOf(' · ')>0?lab.textContent.slice(lab.textContent.indexOf(' · ')):'')})}});
 window.addEventListener('pointerup',function(ev){if(!drag)return;var d=drag;drag=null;
- if(d.mode==='n'){var a=Math.min(d.c0,d.c1),z=Math.max(d.c0,d.c1);d.el.remove();openBooking({isNew:true,p:d.p,s:weeks[a],e:weeks[z]},ev.clientX,ev.clientY)}
+ if(d.mode==='n'){var a=Math.min(d.d0,d.d1),z=Math.max(d.d0,d.d1);d.el.remove();openBooking({isNew:true,p:d.p,s:dIso(a),e:dIso(z)},ev.clientX,ev.clientY)}
  else if(!d.moved){openBooking({id:d.id},ev.clientX,ev.clientY)}
- else{if(d.toRow)d.toRow.classList.remove('target');var nb=Object.assign({},d.b,{s:addW(d.b.s,d.ds),e:addW(d.b.e,d.de)});if(d.mode==='m'&&d.toRow&&d.toRow.dataset.p)nb.p=d.toRow.dataset.p;
-  if(nb.s===d.b.s&&nb.e===d.b.e&&nb.p===d.b.p){schedule()}else saveBooking(d.id,nb,nb.p!==d.b.p?'Moved to '+((people.get(nb.p)||{}).name||'another person'):'Booking updated')}
+ else{if(d.toRow)d.toRow.classList.remove('target');var nb=Object.assign({},d.b),msg='Booking updated';
+  if(d.mode==='m'){if(d.n){nb.s=shiftDay(d.b.s,d.n);nb.e=shiftDay(d.b.e,d.n)}if(d.toRow&&d.toRow.dataset.p)nb.p=d.toRow.dataset.p}
+  else if(d.mode==='l'&&d.sd!=null)nb.s=dIso(d.sd);else if(d.mode==='r'&&d.ed!=null)nb.e=dIso(d.ed);else if(d.mode==='h'){nb.h=d.nh;msg=hstr(d.nh)+' h a day'}
+  if(nb.p!==d.b.p)msg='Moved to '+((people.get(nb.p)||{}).name||'another person');
+  if(nb.s===d.b.s&&nb.e===d.b.e&&nb.p===d.b.p&&+nb.h===+d.b.h){schedule()}else saveBooking(d.id,nb,msg)}
  if(pending){pending=false;schedule()}});
 window.addEventListener('pointercancel',function(){if(drag){if(drag.mode==='n')drag.el.remove();drag=null;schedule()}});
 sc.addEventListener('keydown',function(ev){var bar=ev.target.closest&&ev.target.closest('.b');if(!bar||readOnly)return;
@@ -374,31 +410,36 @@ function projOptions(sel){var jobs=[],other=[];projects.forEach(function(p,id){i
  var opt=function(o){return h('option',{value:o.id,text:o.p.name+(o.p.status==='pipeline'?' (pipeline)':'')})};
  return [h('option',{value:'',text:'Choose a job'})].concat(jobs.map(opt),other.length?[h('optgroup',{label:'Not job time'},other.map(opt))]:[],[h('option',{value:'__new',text:'+ New project…'})])}
 function closePop(){var back=pop.dataset.bar;pop.hidden=true;pop.textContent='';pop.dataset.bar='';if(back)setTimeout(function(){var b=grid.querySelector('.b[data-id="'+back+'"]');if(b)b.focus()},80)}
-function openBooking(o,x,y){var b=o.isNew?{p:o.p,s:o.s,e:o.e,h:40,t:'c',j:lastProj&&projects.has(lastProj)?lastProj:''}:bookings.get(o.id);if(!b)return;var person=people.get(b.p)||{name:'Unknown'};
+function dayBooked(pid,ds,skip){var t=0;bookings.forEach(function(x,id){if(id===skip||x.p!==pid||x.s>ds||x.e<ds)return;if((projects.get(x.j)||{}).kind!=='leave')t+=+x.h});return t}
+function openBooking(o,x,y){var person=people.get(o.isNew?o.p:(bookings.get(o.id)||{}).p)||{name:'Unknown'},f8=8*fteOf(person);
+ var b=o.isNew?{p:o.p,s:o.s,e:o.e,h:Math.max(0.5,Math.min(f8,f8-dayBooked(o.p,o.s)))||f8,t:'c',j:lastProj&&projects.has(lastProj)?lastProj:''}:bookings.get(o.id);if(!b)return;if(o.isNew&&b.h<0.5)b.h=f8;
  var sel=h('select',{id:'bkJ'},projOptions(b.j));sel.value=b.j||'';
- var hrs=h('input',{id:'bkH',type:'number',min:'1',max:'60',step:'1',value:b.h});
+ var hrs=h('input',{id:'bkH',type:'number',min:'0.5',max:'24',step:'0.5',value:hstr(b.h)});
  var from=h('input',{id:'bkS',type:'date',value:b.s}),to=h('input',{id:'bkE',type:'date',value:b.e});
  var pen=h('input',{id:'bkP',type:'checkbox'});pen.checked=b.t==='p';
- var err=h('div',{class:'err',id:'bkErr'}),hol=h('div',{class:'hint',id:'bkHol'}),hrsHint=h('div',{class:'hint'}),warn=h('div',{class:'err',id:'bkWarn'}),penL=null;
+ var err=h('div',{class:'err',id:'bkErr'}),hol=h('div',{class:'hint',id:'bkHol'}),hrsHint=h('div',{class:'hint'}),tot=h('div',{class:'hint',id:'bkTot'}),warn=h('div',{class:'err',id:'bkWarn'}),penL=null;
  var flt=h('input',{id:'bkF',type:'search',placeholder:'Type to find a job','aria-label':'Find a job'});flt.addEventListener('input',function(){var q=flt.value.trim().toLowerCase(),first=null;[].forEach.call(sel.querySelectorAll('option'),function(op){var show=!q||!op.value||op.value==='__new'||op.textContent.toLowerCase().indexOf(q)>=0;op.hidden=!show;if(show&&op.value&&op.value!=='__new'&&!first)first=op});if(first&&q){sel.value=first.value;hint();overNote()}});
- function overNote(){var f=full(person),s0=monday(from.value||b.s),e0=monday(to.value||b.e),hv=+hrs.value||0,k=(projects.get(sel.value)||{}).kind,worst=0,ww=null;if(k==='leave'){warn.textContent='';return}
-  for(var w=s0;w<=e0;w=addW(w,1)){var t=hv;bookings.forEach(function(x,id){if(id===o.id||x.p!==b.p||x.s>w||x.e<w)return;var kk=(projects.get(x.j)||{}).kind;if(kk!=='leave')t+=+x.h});if(t>worst){worst=t;ww=w}}
-  warn.textContent=worst>f+0.5?'This takes '+person.name.split(' ')[0]+' to '+worst+' h in the week of '+fmtY(ww)+', over a full week. It will still save.':''}
- function hint(){var k=(projects.get(sel.value)||{}).kind;if(penL)penL.style.display=k==='leave'?'none':'';hrsHint.textContent=k==='leave'?'Enter the hours off each week. 40 h is the whole week.':'40 h is full time. Leave and public holidays come off automatically.'}
- function holNote(){var s=monday(from.value||b.s),e=monday(to.value||b.e),n=0,names=[];for(var w=s;w<=e&&n<400;w=addW(w,1)){var o2=holH.get(person.office+'|'+w);if(o2){n+=o2.h;o2.names.forEach(function(nm){if(names.indexOf(nm)<0)names.push(nm)})}}hol.textContent=n?(person.office+' has '+n+' h of public holidays in this period ('+names.slice(0,3).join(', ')+(names.length>3?' and more':'')+'). Those hours come off automatically.'):''}
+ function range(){var s=from.value||b.s,e=to.value||b.e;return e<s?null:{s:s,e:e}}
+ function overNote(){var r=range(),hv=+hrs.value||0,k=(projects.get(sel.value)||{}).kind,worst=0,wd=null,n=0;warn.textContent='';tot.textContent='';if(!r)return;
+  for(var t=parse(r.s),z=parse(r.e);t<=z&&n<800;t+=DAY){var ds=iso(t);if(!isWd(ds))continue;if(holD.has(person.office+'|'+ds))continue;n++;if(k==='leave')continue;var v=hv+dayBooked(b.p,ds,o.id);if(v>worst){worst=v;wd=ds}}
+  tot.textContent=n?(n+(n===1?' working day':' working days')+' × '+hstr(hv)+' h = '+hstr(n*hv)+' h'+(k==='leave'?' off':'')):'No working days in this range.';
+  if(worst>f8+0.01)warn.textContent='This takes '+person.name.split(' ')[0]+' to '+hstr(worst)+' h on '+fmtY(wd)+', over a full day. It will still save.'}
+ function hint(){var k=(projects.get(sel.value)||{}).kind;if(penL)penL.style.display=k==='leave'?'none':'';hrsHint.textContent=k==='leave'?'Hours off each day. '+hstr(f8)+' h is the whole day.':hstr(f8)+' h is a full day. Weekends, leave and public holidays come off automatically.'}
+ function holNote(){var r=range(),names=[],n=0;if(r)for(var t=parse(r.s),z=parse(r.e);t<=z&&n<400;t+=DAY){var hn=holD.get(person.office+'|'+iso(t));if(hn){n++;hn.forEach(function(nm){if(names.indexOf(nm)<0)names.push(nm)})}}
+  hol.textContent=n?(person.office+' has '+n+(n===1?' public holiday':' public holidays')+' in this period ('+names.slice(0,3).join(', ')+(names.length>3?' and more':'')+'). Nothing is booked on those days.'):''}
  [hrs,from,to].forEach(function(x){x.addEventListener('input',overNote);x.addEventListener('change',overNote)});
  sel.addEventListener('change',function(){overNote();if(sel.value==='__new'){formState={back:{o:o,x:x,y:y,draft:{p:b.p,s:from.value,e:to.value,h:+hrs.value,t:pen.checked?'p':'c'}}};closePop();openDrawer('projects',{edit:'__new'})}err.textContent='';hint()});
- from.addEventListener('change',holNote);to.addEventListener('change',holNote);
- var quick=h('div',{class:'quick'},[40,32,24,20,16,8].map(function(v){return h('button',{type:'button',text:v+'h',onclick:function(){hrs.value=v;overNote()}})}));
+ from.addEventListener('change',function(){if(to.value&&to.value<from.value)to.value=from.value;holNote();overNote()});to.addEventListener('change',holNote);
+ var quick=h('div',{class:'quick'},[8,6,4,2,1].map(function(v){return h('button',{type:'button',text:v+'h',onclick:function(){hrs.value=v;overNote()}})}));
  pop.textContent='';
  pop.append.apply(pop,[h('h2',{id:'popT',text:(o.isNew?'Book ':'Edit booking for ')+person.name}),h('label',null,'Job',flt,sel),
-  h('div',{class:'two'},h('label',null,'From week of',from),h('label',null,'To week of',to)),
-  h('label',null,'Hours a week',hrs),quick,hrsHint,
-  leaveProj()&&o.isNew?h('div',{class:'quick'},h('button',{type:'button',text:'Make this leave',onclick:function(){sel.value=leaveProj();hint();overNote()}}),h('button',{type:'button',text:'Enter leave by date…',onclick:function(){closePop();openDrawer('leave',{p:b.p,from:from.value,to:iso(parse(to.value)+4*DAY)})}})):null,
+  h('div',{class:'two'},h('label',null,'First day',from),h('label',null,'Last day',to)),
+  h('label',null,'Hours a day',hrs),quick,hrsHint,tot,
+  leaveProj()&&o.isNew?h('div',{class:'quick'},h('button',{type:'button',text:'Make this leave',onclick:function(){sel.value=leaveProj();hrs.value=hstr(f8);hint();overNote()}}),h('button',{type:'button',text:'Enter leave by date…',onclick:function(){closePop();openDrawer('leave',{p:b.p,from:from.value,to:to.value})}})):null,
   (penL=h('label',{style:'flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px'},pen,'Pencilled, not confirmed')),hol,warn,err,
   h('div',{class:'acts'},o.isNew?null:h('button',{class:'danger',type:'button',text:'Remove',style:'margin-right:auto',onclick:function(){closePop();removeBooking(o.id)}}),h('button',{type:'button',text:'Cancel',onclick:closePop}),
-   h('button',{class:'primary',type:'button',text:o.isNew?'Book':'Save',onclick:function(){var j=sel.value,hv=+hrs.value,s=from.value&&monday(from.value),e=to.value&&monday(to.value);
-    if(!j||j==='__new'){err.textContent='Choose a job first.';return}if(!(hv>=1&&hv<=60)){err.textContent='Hours a week must be between 1 and 60.';return}if(!s||!e){err.textContent='Enter both dates.';return}if(e<s){err.textContent='The end week is before the start week.';return}
+   h('button',{class:'primary',type:'button',text:o.isNew?'Book':'Save',onclick:function(){var j=sel.value,hv=Math.round(+hrs.value*100)/100,s=from.value,e=to.value;
+    if(!j||j==='__new'){err.textContent='Choose a job first.';return}if(!(hv>=0.5&&hv<=24)){err.textContent='Hours a day must be between 0.5 and 24.';return}if(!s||!e){err.textContent='Enter both dates.';return}if(e<s){err.textContent='The last day is before the first day.';return}
     var k=(projects.get(j)||{}).kind;lastProj=k==='job'||!k?j:lastProj;closePop();saveBooking(o.isNew?rid('b'):o.id,{p:b.p,j:j,s:s,e:e,h:hv,t:pen.checked&&k!=='leave'?'p':'c'},o.isNew?'Booked':'Booking updated')}}))].filter(function(x){return x!=null}));
  if(o.draft){from.value=o.draft.s;to.value=o.draft.e;hrs.value=o.draft.h;pen.checked=o.draft.t==='p';if(o.pick)sel.value=o.pick}
  holNote();hint();overNote();pop.dataset.bar=o.isNew?'':o.id;pop.hidden=false;placePop(x,y);sel.focus()}
@@ -483,8 +524,8 @@ document.addEventListener('pointerdown',function(ev){if(!pop.hidden&&!pop.contai
 
 
 // ---------------------------------------------------------------- leave, entered by date
-// Leave is stored as week bookings on the Leave project, in actual hours off that week.
-// A date range becomes hours per week: working days in that week x hours per day, leaving out weekends and the office's public holidays.
+// Leave is a booking on a leave project from the first day off to the last, in hours off each day.
+// Weekends and the office's public holidays inside the range don't count as leave.
 function leaveTypes(){var a=[];projects.forEach(function(p,k){if(p.kind==='leave'&&!p.archived)a.push({id:k,p:p})});a.sort(function(x,y){return isUnpaid(x.p)-isUnpaid(y.p)||String(x.p.name).localeCompare(String(y.p.name))});return a}
 function isUnpaid(pr){return /unpaid/i.test((pr&&pr.name)||'')?1:0}
 function leaveProj(){var a=leaveTypes();return a.length?a[0].id:null}
@@ -513,27 +554,28 @@ function drawLeave(body,opt){var lp=leaveProj();
  function drawMine(){mine.textContent='';var pid=who.value;if(!pid)return;var arr=[];bookings.forEach(function(b,id){if(b.p===pid&&(projects.get(b.j)||{}).kind==='leave'&&b.e>=addW(THIS,-1))arr.push({id:id,b:b})});arr.sort(function(a,b){return a.b.s<b.b.s?-1:1});
   mine.append(h('h2',{text:'Leave booked from last week on',style:'font-size:14px;margin:6px 0 2px'}));
   if(!arr.length)mine.append(h('div',{class:'hint',text:'None.'}));
-  arr.forEach(function(x){var wk=wdiff(x.b.s,x.b.e)+1,fri=iso(parse(x.b.e)+4*DAY);mine.append(h('div',{class:'li'},h('div',null,h('b',{text:(x.b.s===x.b.e?'Week of '+fmt(x.b.s)+'–'+fmtY(fri):fmt(x.b.s)+' to '+fmtY(fri))}),h('small',{text:((projects.get(x.b.j)||{}).name||'Leave')+' · '+x.b.h+' h off '+(wk>1?'each week, '+wk+' weeks':'that week')})),readOnly?null:h('button',{type:'button',class:'quiet','aria-label':'Remove this leave',text:'✕',onclick:function(){removeBooking(x.id)}})))})}
+  arr.forEach(function(x){var nd=wdays(x.b.s,x.b.e);mine.append(h('div',{class:'li'},h('div',null,h('b',{text:(x.b.s===x.b.e?fmtY(x.b.s):fmt(x.b.s)+' to '+fmtY(x.b.e))}),h('small',{text:((projects.get(x.b.j)||{}).name||'Leave')+' · '+hstr(x.b.h)+' h a day · '+nd+(nd===1?' working day':' working days')})),readOnly?null:h('button',{type:'button',class:'quiet','aria-label':'Remove this leave',text:'✕',onclick:function(){removeBooking(x.id)}})))})}
  [who,from,to,hpd,hc].forEach(function(el){el.addEventListener('change',preview);el.addEventListener('input',preview)});
  from.addEventListener('change',function(){if(!to.value||to.value<from.value)to.value=from.value;preview()});
  drawer.refresh=drawMine;
- body.append(h('div',{class:'hint',text:'Enter leave by date. It is saved as hours off in each week, and leaves out weekends and public holidays.'}),
+ body.append(h('div',{class:'hint',text:'Enter leave by date. Weekends and public holidays in the range are not counted as leave.'}),
   h('div',{class:'card'},h('h2',{text:'Add leave'}),h('label',null,'Person',who),h('label',null,'Type of leave',typ),h('div',{class:'two'},h('label',null,'First day off',from),h('label',null,'Last day off',to)),h('label',null,'How much of each day',hpd),hc,pre,err,
    h('div',{class:'acts'},h('button',{class:'primary',type:'button',id:'lvAdd',text:'Add leave',onclick:function(){var x=plan();
     if(!who.value){err.textContent='Choose a person.';return}if(!from.value||!to.value){err.textContent='Enter both days.';return}if(to.value<from.value){err.textContent='The last day is before the first day.';return}if(!(hours()>0&&hours()<=8)){err.textContent='Hours a day must be between 0.5 and 8.';return}
     if(!x.pl.days){err.textContent='There are no working days in that range.';return}
     var btn=this;btn.disabled=true;setTimeout(function(){btn.disabled=false},800);
-    var made=[];x.pl.runs.forEach(function(r){var id=rid('b'),d={p:who.value,j:typ.value||lp,s:r.s,e:r.e,h:r.h,t:'c'};if(uid)d.by=uid;d.at=Date.now();bookings.set(id,d);made.push([id,d])});schedule();var nd=nextWorkday();from.value=nd;to.value=nd;preview();
+    var made=[];(function(){var id=rid('b'),d={p:who.value,j:typ.value||lp,s:from.value,e:to.value,h:hours(),t:'c'};if(uid)d.by=uid;d.at=Date.now();bookings.set(id,d);made.push([id,d])})();schedule();var nd=nextWorkday();from.value=nd;to.value=nd;preview();
     Promise.all(made.map(function(m){return put('bookings/'+m[0],m[1])})).then(function(){say(x.p.name+': '+x.pl.hours+' h of leave added',function(){made.forEach(function(m){bookings.delete(m[0]);del('bookings/'+m[0]).catch(fail)});schedule();refreshDrawer()})},function(e){made.forEach(function(m){bookings.delete(m[0])});fail(e)})}}))),mine);
  preview()}
 document.getElementById('oLeave').onclick=function(){drawer&&drawer.tab==='leave'?closeDrawer():openDrawer('leave')};
 
 // ---------------------------------------------------------------- one person's figures
 // Same rules as the schedule (Data model and rules, section 5), worked out week by week for any period.
-function personWeek(p,list,w){var f=full(p),o=holH.get(p.office+'|'+w),hol=o?Math.min(o.h,40)*(f/40):0,cap=Math.max(0,f-hol),lv=0,lu=0,job=0,pen=0,adm=0,jobs={};
- list.forEach(function(b){if(b.s>w||b.e<w)return;var pr=projects.get(b.j)||{},k=pr.kind||'job',v=+b.h;if(k==='leave'){lv+=v;if(isUnpaid(pr))lu+=v}else if(k==='admin')adm+=v;else if(b.t==='p')pen+=v;else{job+=v;jobs[b.j]=(jobs[b.j]||0)+v}});
- var l2=Math.min(cap,lv),av=Math.max(0,cap-l2),sh=f?av/f:0;Object.keys(jobs).forEach(function(k){jobs[k]*=sh});
- return{full:f,hol:hol,cap:cap,lv:l2,lu:Math.min(l2,lu),av:av,job:job*sh,pen:pen*sh,adm:adm*sh,jobs:jobs,over:job+pen+adm>f+0.5}}
+function personWeek(p,list,w){var f=full(p),f8=f/5,hol=0,cap=0,lv=0,lu=0,job=0,pen=0,adm=0,jobs={},over=false;
+ for(var k=0;k<5;k++){var ds=addD(w,k),c=holD.has(p.office+'|'+ds)?0:f8,dl=0,du=0,dj=0,dp=0,da=0,dj2={};hol+=f8-c;cap+=c;
+  list.forEach(function(b){if(b.s>ds||b.e<ds)return;var pr=projects.get(b.j)||{},kk=pr.kind||'job',v=+b.h;if(kk==='leave'){dl+=v;if(isUnpaid(pr))du+=v}else if(kk==='admin')da+=v;else if(b.t==='p')dp+=v;else{dj+=v;dj2[b.j]=(dj2[b.j]||0)+v}});
+  var l2=Math.min(c,dl),sh=f8?(c-l2)/f8:0;lv+=l2;lu+=Math.min(l2,du);job+=dj*sh;pen+=dp*sh;adm+=da*sh;Object.keys(dj2).forEach(function(q){jobs[q]=(jobs[q]||0)+dj2[q]*sh});if(c>0&&dj+dp+da>f8+0.01)over=true}
+ return{full:f,hol:hol,cap:cap,lv:lv,lu:lu,av:Math.max(0,cap-lv),job:job,pen:pen,adm:adm,jobs:jobs,over:over}}
 function personPeriod(pid,from,to){var p=people.get(pid),list=[],t={weeks:0,av:0,job:0,pen:0,adm:0,lv:0,lu:0,hol:0,cap:0,over:0,months:{},jobs:{}};if(!p)return t;
  bookings.forEach(function(b){if(b.p===pid&&b.e>=from&&b.s<=to)list.push(b)});
  var w0=monday(from);if(w0<from)w0=addW(w0,1);var ds=settings.floatFrom;if(ds&&w0<ds)w0=monday(ds);t.from=w0;
@@ -569,7 +611,7 @@ function repModel(n){
  G.forEach(function(g){M[g]={n:0,avail:new Float64Array(N),book:new Float64Array(N),pen:new Float64Array(N),lv:new Float64Array(N),cap:new Float64Array(N)}});
  people.forEach(function(p,id){if(p.archived||p.group===OVER||!M[p.group])return;var st=stats(p,bp.get(id)||[]),m=M[p.group];m.n++;ppl.push({id:id,p:p,st:st});
   for(i=0;i<N&&now+i<WEEKS;i++){var k=now+i;m.avail[i]+=st.avail[k];m.book[i]+=st.eff[k];m.pen[i]+=st.peff[k];m.lv[i]+=Math.min(st.cap[k],st.lv[k]);m.cap[i]+=st.cap[k]}});
- var booked={};bookings.forEach(function(b){var pr=projects.get(b.j),p=people.get(b.p);if(!pr||pr.status!=='pipeline'||!p)return;var o=booked[b.j]||(booked[b.j]={});o[p.group]=(o[p.group]||0)+b.h*(wdiff(b.s,b.e)+1)});
+ var booked={};bookings.forEach(function(b){var pr=projects.get(b.j),p=people.get(b.p);if(!pr||pr.status!=='pipeline'||!p)return;var o=booked[b.j]||(booked[b.j]={});o[p.group]=(o[p.group]||0)+b.h*wdays(b.s,b.e)});
  var jobs=[];projects.forEach(function(pr,id){if(pr.status!=='pipeline'||pr.archived||(pr.kind&&pr.kind!=='job'))return;
   var j={id:id,pr:pr,d:demand.get(id)||{},on:pr.include!==false,win:+pr.win_prob||0,wk:{},unbooked:0,tot:0,a:null,dur:+pr.duration_weeks||0};j.firm=j.win>=H.firm_win-1e-9;
   Object.keys(j.d).forEach(function(g){j.tot+=j.d[g]});
@@ -603,12 +645,12 @@ function risks(R){var out=[],now=R.now,i,over=[],ending=[],free=[];
  R.ppl.forEach(function(x){var st=x.st,ow=[];for(i=0;i<12;i++)if(st.over[now+i])ow.push(fmt(R.ws[i])+' ('+Math.round(st.job[now+i]+st.pen[now+i]+st.adm[now+i])+' h)');if(ow.length)over.push(x.p.name+': '+ow.slice(0,4).join(', ')+(ow.length>4?' and '+(ow.length-4)+' more':''));
   if(st.eff[now]>0){var last=-1;for(i=0;i<R.N&&now+i<WEEKS;i++)if(st.job[now+i]>0)last=i;if(last>=0&&last<6)ending.push(x.p.name+': last booked week '+fmt(R.ws[last]))}
   var fr=0;for(i=0;i<4;i++)fr+=Math.max(0,st.cap[now+i]-st.used[now+i]);if(fr>=16)free.push([fr,x.p.name+' ('+x.p.group+'): '+Math.round(fr)+' h'])});free.sort(function(a,b){return b[0]-a[0]});free=free.map(function(x){return x[1]});
- if(over.length)out.push({t:'Booked over a full week in the next 12 weeks',d:over});
+ if(over.length)out.push({t:'Booked over a full day in the next 12 weeks (week, hours booked that week)',d:over});
  if(ending.length)out.push({t:'Work ends within 6 weeks with nothing booked after',d:ending});
  if(free.length)out.push({t:'16 h or more free in the next 4 weeks',d:free});
  var uj=[];R.jobs.forEach(function(j){if(j.on&&j.firm&&j.a!=null&&j.a<6&&j.a+j.dur>0&&j.unbooked>=1)uj.push(j.pr.name+': starts '+fmt(j.start)+', '+Math.round(j.unbooked).toLocaleString()+' h not yet booked to people')});
  if(uj.length)out.push({t:'Likely jobs (60% or more) starting within 6 weeks without people booked',d:uj});
- var end=settings.floatTo,eb={};if(end)bookings.forEach(function(b){if(b.e===end){var pr=projects.get(b.j);if(pr&&(pr.kind||'job')==='job')eb[pr.name]=(eb[pr.name]||0)+1}});
+ var end=settings.floatTo,eb={};if(end)bookings.forEach(function(b){if(monday(b.e)===monday(end)){var pr=projects.get(b.j);if(pr&&(pr.kind||'job')==='job')eb[pr.name]=(eb[pr.name]||0)+1}});
  var ek=Object.keys(eb);if(ek.length)out.push({t:'Bookings that stop at the last Float week ('+fmtY(end)+'): real end dates needed',d:ek.map(function(k){return k+': '+eb[k]+(eb[k]===1?' booking':' bookings')})});
  var thin=R.G.filter(function(g){return R.M[g].n>0&&R.M[g].n<=2}).map(function(g){return g+': '+R.M[g].n+(R.M[g].n===1?' person':' people')});
  R.G.forEach(function(g){if(!R.M[g].n){var x=0;for(i=0;i<R.N;i++)x+=R.dem(g,i,'weighted');if(x>=1)thin.push(g+': nobody in the group; about '+Math.round(x).toLocaleString()+' h in the next 12 months goes to subconsultants (weighted view)')}});
@@ -743,10 +785,10 @@ function download(R,mc){var mode=repMode,mname=MODES.filter(function(m){return m
 
 // ---------------------------------------------------------------- leave calendar: who is off, by name
 var lvOn=false,lvYear=null,lvType='all';
-function leaveByWeek(pid){var m={},p=people.get(pid)||{};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
- for(var w=b.s;w<=b.e;w=addW(w,1)){var o=m[w]||(m[w]={paid:0,unpaid:0});if(un)o.unpaid+=+b.h;else o.paid+=+b.h}});
- // a whole week off that includes a public holiday counts the holiday as a holiday, not as leave
- Object.keys(m).forEach(function(w){var o=m[w],ho=holH.get(p.office+'|'+w),cap=Math.max(0,full(p)-(ho?Math.min(ho.h,40):0)),t=o.paid+o.unpaid;if(t>cap&&t>0){o.paid*=cap/t;o.unpaid*=cap/t}});return m}
+function leaveByWeek(pid){var m={},p=people.get(pid)||{},f8=full(p)/5,day={};bookings.forEach(function(b){if(b.p!==pid)return;var pr=projects.get(b.j)||{};if(pr.kind!=='leave')return;var un=isUnpaid(pr);
+ for(var t=parse(b.s),e=parse(b.e);t<=e;t+=DAY){var wd=new Date(t).getUTCDay();if(wd===0||wd===6)continue;var ds=iso(t),o=day[ds]||(day[ds]={paid:0,unpaid:0});if(un)o.unpaid+=+b.h;else o.paid+=+b.h}});
+ // leave on a public holiday counts as the holiday, and no day counts for more than a full day
+ Object.keys(day).forEach(function(ds){var o=day[ds],cap=holD.has(p.office+'|'+ds)?0:f8,t=o.paid+o.unpaid,s=t>cap?(t?cap/t:0):1,w=monday(ds),x=m[w]||(m[w]={paid:0,unpaid:0});x.paid+=o.paid*s;x.unpaid+=o.unpaid*s});return m}
 function drawLeaveCal(){var el=document.getElementById('lvv');if(!lvOn){el.hidden=true;return}
  var keepT=el.scrollTop,keepL=(el.querySelector('.rp-w.cal')||{}).scrollLeft||0,yr=lvYear||+THIS.slice(0,4),Y0=yr+'-01-01',Y1=yr+'-12-31',today=todayIso();
  var w0=monday(Y0);if(w0<Y0)w0=addW(w0,1);var ws=[];for(var w=w0;w<=Y1;w=addW(w,1))ws.push(w);
@@ -797,7 +839,7 @@ document.getElementById('oRep').onclick=function(){repOn=!repOn;this.setAttribut
 var stores={people:people,projects:projects,bookings:bookings},loadT=null;
 function loadedOnce(){if(got.people&&got.projects&&got.bookings){clearTimeout(loadT);if(!failed&&conn==='ok'&&me)note.hidden=true;setStatus()}}
 // One request returns at most 1,000 rows, so tables are read in pages. Bookings that ended more than a month before the first week shown are left out.
-function fetchAll(t){var out=[];function page(n){var q=SB.from(t).select('*');if(t==='bookings')q=q.gte('end_week',addW(W0,-4));return q.order('id').range(n,n+999).then(function(r){var d=ok(r)||[];out=out.concat(d);return d.length===1000?page(n+1000):out})}return page(0)}
+function fetchAll(t){var out=[];function page(n){var q=SB.from(t).select('*');if(t==='bookings')q=q.gte('end_date',addW(W0,-4));return q.order('id').range(n,n+999).then(function(r){var d=ok(r)||[];out=out.concat(d);return d.length===1000?page(n+1000):out})}return page(0)}
 function load(t){return fetchAll(t).then(function(rows){if(t==='holidays'){holRows=new Map();rows.forEach(function(r){holRows.set(r.id,r)});holSync();return}
  var m=stores[t];m.clear();rows.forEach(function(r){m.set(r.id,T[t].from(r))});got[t]=true;loadedOnce();schedule();refreshDrawer()})}
 function loadExtra(){return Promise.all([SB.from('project_demand').select('*').range(0,9999),SB.from('settings').select('*')]).then(function(r){var d=ok(r[0])||[],st=ok(r[1])||[];demand=new Map();d.forEach(function(x){var o=demand.get(x.project_id);if(!o){o={};demand.set(x.project_id,o)}o[x.grp]=+x.hours});settings={};st.forEach(function(x){settings[x.key]=x.value});schedule()})}

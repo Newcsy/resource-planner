@@ -274,6 +274,7 @@ create table public.person_rates (
   sell_rate  numeric check (sell_rate >= 0 and sell_rate <= 2000),   -- $ an hour charged to clients
   casual     boolean not null default false,                         -- casuals are paid only for hours worked
   productive_hours numeric check (productive_hours > 0 and productive_hours <= 2080),  -- hours a year the cost rate is spread over
+  borrowed   boolean not null default false,  -- from another department: left out of the profit and loss
   updated_at timestamptz not null default now(),
   updated_by uuid
 );

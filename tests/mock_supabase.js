@@ -15,7 +15,7 @@ window.supabase = (function () {
     var p = pair[0].split('/'), d = pair[1];
     if (p[0] === 'people') tables.people.push({ id: p[1], name: d.name, role: d.role, office: d.office, grp: d.group, fte: d.fte, sort: d.order, archived: !!d.archived });
     else if (p[0] === 'projects') tables.projects.push({ id: p[1], name: d.name, client: d.client, kind: d.kind, status: d.status, color: d.color, archived: !!d.archived });
-    else if (p[0] === 'bookings') tables.bookings.push({ id: p[1], person_id: d.p, project_id: d.j, start_date: d.s, end_date: d.e, hours_day: d.h, pencilled: d.t === 'p' });
+    else if (p[0] === 'bookings') tables.bookings.push({ id: p[1], person_id: d.p, project_id: d.j, start_week: d.s, end_week: d.e, hours: d.h, pencilled: d.t === 'p' });
     else if (pair[0] === 'meta/holidays') d.items.forEach(function (it) { tables.holidays.push({ id: holId++, office: it.office, day: it.d || null, week: it.w || null, hours: it.h || 8, name: it.name, source: it.src || null, needs_check: !!it.check }); });
   });
   // A made-up pipeline job that needs more drafting than the sample team has, so the report has something to flag.

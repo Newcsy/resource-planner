@@ -54,7 +54,7 @@ def main(path):
            'begin;',
            rows('people', ['id', 'name', 'role', 'office', 'grp', 'fte', 'sort', 'archived'], people),
            rows('projects', ['id', 'name', 'client', 'kind', 'status', 'color', 'archived'], projects),
-           rows('bookings', ['id', 'person_id', 'project_id', 'start_date', 'end_date', 'hours_day', 'pencilled'], bookings),
+           rows('bookings', ['id', 'person_id', 'project_id', 'start_week', 'end_week', 'hours', 'pencilled'], bookings),
            rows('holidays', ['office', 'day', 'week', 'hours', 'name', 'source', 'needs_check'], holidays),
            ''.join('insert into public.settings (key, value) values (%s, %s::jsonb);\n' % (q(k), q(v)) for k, v in settings),
            'commit;']

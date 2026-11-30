@@ -54,7 +54,7 @@ window.supabase = (function () {
       if (!may) return denied;
       var done = s.rows.map(function (row) {
         if (s.t === 'holidays') { var n = Object.assign({ id: holId++ }, row); rows.push(n); emit(s.t, 'INSERT', n); return n; }
-        var i = rows.findIndex(function (x) { return x[key] === row[key]; });
+        var i = rows.findIndex(function (x) { return s.t === 'project_demand' ? (x.project_id === row.project_id && x.grp === row.grp) : x[key] === row[key]; });
         var stamped = Object.assign({}, i >= 0 ? rows[i] : {}, row, { updated_by: session.user.id, updated_at: new Date().toISOString() });
         if (i >= 0) { rows[i] = stamped; emit(s.t, 'UPDATE', stamped); } else { rows.push(stamped); emit(s.t, 'INSERT', stamped); }
         return stamped;

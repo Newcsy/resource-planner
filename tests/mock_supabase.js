@@ -9,8 +9,8 @@ window.supabase = (function () {
     'viewer@example.test': { id: 'u-viewer', role: 'viewer', name: 'Vic Viewer' },
     'stranger@example.test': { id: 'u-stranger', role: null, name: '' }
   };
-  var WRITE = { person_rates: ['admin'], pl_months: ['admin'], project_values: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
-  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [], pl_months: [], project_values: [] }, holId = 1;
+  var WRITE = { person_rates: ['admin'], pl_months: ['admin'], project_values: ['admin'], health_snapshots: ['admin'], bookings: ['admin', 'lead'], projects: ['admin', 'lead'], people: ['admin'], holidays: ['admin'], project_demand: ['admin'], settings: ['admin'] };
+  var tables = { people: [], projects: [], bookings: [], holidays: [], app_users: [], project_demand: [], settings: [], person_rates: [], pl_months: [], project_values: [], health_snapshots: [] }, holId = 1;
   var RATES = ['u-admin'];  // sign-ins switched on to see rates (private.rate_viewers)
   SEED.forEach(function (pair) {
     var p = pair[0].split('/'), d = pair[1];
@@ -44,7 +44,7 @@ window.supabase = (function () {
     if (!session) return denied;
     if (s.op === 'select') {
       var out = !r ? [] : rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); });
-      if ((s.t === 'person_rates' || s.t === 'pl_months') && RATES.indexOf(session.user.id) < 0) out = [];
+      if ((s.t === 'person_rates' || s.t === 'pl_months' || s.t === 'health_snapshots') && RATES.indexOf(session.user.id) < 0) out = [];
       if (s.t === 'app_users' && r !== 'admin') out = out.filter(function (x) { return x.user_id === session.user.id; });
       if (s.t === 'project_values' && r !== 'admin') out = [];
       if (s.t === 'project_demand' && r !== 'admin' && r !== 'lead') out = [];
@@ -54,7 +54,7 @@ window.supabase = (function () {
       return { data: s.single ? (out[0] || null) : out, error: null };
     }
     var may = WRITE[s.t] && WRITE[s.t].indexOf(r) >= 0 && !(s.t === 'projects' && r === 'lead' && (s.rows || []).concat(rows.filter(function (x) { return s.filters.every(function (f) { return f(x); }); })).some(function (x) { return x.status === 'pipeline'; })) && ((s.t !== 'person_rates' && s.t !== 'pl_months') || RATES.indexOf(session.user.id) >= 0);
-    var key = s.t === 'person_rates' || s.t === 'project_values' ? (s.t === 'project_values' ? 'project_id' : 'person_id') : s.t === 'pl_months' ? 'month' : 'id';
+    var key = s.t === 'person_rates' || s.t === 'project_values' ? (s.t === 'project_values' ? 'project_id' : 'person_id') : s.t === 'pl_months' ? 'month' : s.t === 'health_snapshots' ? 'week' : 'id';
     if (s.op === 'upsert' || s.op === 'insert') {
       if (!may) return denied;
       var done = s.rows.map(function (row) {

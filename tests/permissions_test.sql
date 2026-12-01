@@ -157,6 +157,10 @@ select test.sees('viewer: booked pipeline job shown',      :viewer, 'public.proj
 select test.try('admin: deleting the job deletes its value', :admin, $$delete from public.bookings where id = 'tp1'; delete from public.projects where id = 'jp1'$$, 'ok');
 select test.sees('admin: value gone with the job',         :admin,  'public.project_values', 0);
 
+-- Health snapshots: only sign-ins that can see rates
+select test.sees('lead: no health snapshots', :lead, 'public.health_snapshots', 0);
+select test.try('lead: cannot save a health snapshot', :lead, $$insert into public.health_snapshots (week, data) values ('2026-11-30', '{}')$$, 'denied');
+
 -- The role function is not reachable when signed out, and live updates cover the four schedule tables
 select test.try('signed out: role function refused', null, $$select private.app_role()$$, 'denied');
 select test.is('live updates cover the schedule tables',

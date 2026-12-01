@@ -38,7 +38,7 @@ def main():
     with sync_playwright() as p:
         chrome = '/usr/bin/google-chrome'
         b = p.chromium.launch(executable_path=chrome if os.path.exists(chrome) else None, args=['--no-sandbox'])
-        pg = b.new_page(viewport={'width': 1500, 'height': 900})
+        pg = b.new_page(viewport={'width': 1600, 'height': 900})
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
@@ -58,6 +58,10 @@ def main():
             pg.fill('#giE', email)
             pg.fill('#giP', pw)
             pg.click('#giB')
+            if email.startswith('admin') and pw == 'correct horse':
+                # the owner lands on the Health page; the tests start from the Schedule
+                pg.wait_for_selector('#hlv:not([hidden])')
+                pg.click('#oSched')
 
         def sign_out():
             pg.click('#oAcct')
@@ -352,6 +356,7 @@ def main():
 
         # --- leaders see the report but not pipeline values, the pipeline page or profit and loss
         check('report: shown to leaders', pg.locator('#oRep').is_visible(), True)
+        check('health: hidden from leaders', pg.locator('#oHealth').is_visible(), False)
         pg.click('#oRep')
         pg.wait_for_function("document.getElementById('rep').innerText.indexOf('Hiring requirements') >= 0")
         check('report: leaders see no pipeline job list', 'Pipeline and won jobs' in pg.inner_text('#rep'), False)
@@ -477,13 +482,29 @@ def main():
           var pid=[...people.keys()].find(k=>people.get(k).group===g);
           bookings.set('zzB',{p:pid,j:id,s:'2027-03-01',e:'2027-03-05',h:8,t:'c'});
           var rc=repModel(), jc=rc.jobs.find(j=>j.id===id);
-          bookings.delete('zzB');projects.delete(id);demand.delete(id);
+          bookings.delete('zzB');
+          var recNow=S(b.rec)-S(a.rec), backNow=S(b.back)-S(a.back);
+          projects.set(id,Object.assign({},pr,{won_on:'2026-10-20'}));var c=plSummary(plModel());
+          var recOld=S(c.rec)-S(a.rec), backOld=S(c.back)-S(a.back);
+          projects.delete(id);demand.delete(id);
           return {pipeTot:S(a.pipe)+S(a.sub), wonTot:S(b.won)-S(a.won), wonPipe:S(b.pipe)+S(b.sub)-(S(a.pipe)+S(a.sub)-800000), totUp:S(b.tot)-S(a.tot),
-                  inRep:!!jb, won:jb&&jb.won, unA:ja.unbooked, unB:jb.unbooked, demUp:db>=da-1, unC:jc.unbooked, gap:S(b.gap)-S(a.gap)};
+                  inRep:!!jb, won:jb&&jb.won, recNow:recNow, backNow:backNow, recOld:recOld, backOld:backOld, unA:ja.unbooked, unB:jb.unbooked, demUp:db>=da-1, unC:jc.unbooked, gap:S(b.gap)-S(a.gap)};
         }''')
         check('won job: value moves from pipeline to won, not out of the forecast', [round(r['wonTot']), abs(r['totUp'] - 200000) < 2, r['inRep'], r['won'], round(r['unB']) == round(r['unA']), r['demUp']], [1000000, True, True, True, True, True])
+        check('won job: a win in the month it is awarded, backlog after', [round(r['recNow']), round(r['backNow']), round(r['recOld']), round(r['backOld'])], [1000000, 0, 0, 1000000])
         check('won job: booked hours come off what is left', round(r['unB'] - r['unC']), 40)
         check('won job: in-house share counts toward capacity', abs(r['gap'] - 160000) < 2, True)
+        pg.click('#oSched')
+        # --- health page (owner only)
+        pg.click('#oHealth')
+        pg.wait_for_selector('#hlv .hl-c')
+        check('health: five indicators', [pg.locator('#hlv .hl-c').count(), [x.split(' · ')[0].split(',')[0] for x in pg.locator('#hlv .hl-c small').all_inner_texts()]], [5, ['Utilisation', 'Work in hand', 'Margin', 'Capacity', 'Pipeline']])
+        check('health: sections', all(x in pg.inner_text('#hlv') for x in ['Needs attention', 'Since last week', 'Week of 23 Nov 2026']), True)
+        check('health: no stray text', any(x in pg.inner_text('#hlv') for x in ['NaN', 'undefined', 'null']), False)
+        pg.wait_for_timeout(100)
+        check('health: saves this week once', [len([c for c in pg.evaluate('window.__calls') if c['t'] == 'health_snapshots' and c['op'] == 'upsert']), pg.evaluate("window.__tables.health_snapshots[0].week")], [1, '2026-11-23'])
+        pg.locator('#hlv .hl-c').nth(4).click()
+        check('health: a box opens its page', pg.locator('#ppv').is_visible(), True)
         pg.click('#oSched')
         # --- profit and loss (admin switched on to see rates)
         pg.wait_for_selector('#oPL:not([hidden])')
@@ -516,7 +537,7 @@ def main():
         check('profit and loss: sections for each view', all(x in pg.inner_text('#plv').upper() for x in ['AT 100% UTILISATION', 'FORECAST AT 85% UTILISATION', 'BOOKED IN THE PLANNER']), True)
         check('profit and loss: by month and by office', all(x in pg.inner_text('#plv') for x in ['Booked in the planner', 'Forecast at 85% utilisation', 'At 100% utilisation', 'By office', 'Perth']), True)
         check('summary: revenue forecast against budget', [pg.locator('#plv details[data-k="pl-sum"] summary').inner_text(), pg.locator('#plv .plc').count()], ['Revenue forecast vs budget and team capacity', 1])
-        check('summary: categories', all(x in pg.inner_text('#plv details[data-k="pl-sum"]') for x in ['Actual', 'Backlog', 'Recent wins', 'Pipeline, in-house work', 'Pipeline, subconsultants', 'Total', 'Team can bill at 85%', 'Team can bill at 100%', 'Extra FTE needed']), True)
+        check('summary: categories', all(x in pg.inner_text('#plv details[data-k="pl-sum"]') for x in ['Actual', 'Backlog', 'Won this month', 'Pipeline, in-house work', 'Pipeline, subconsultants', 'Total', 'Team can bill at 85%', 'Team can bill at 100%', 'Extra FTE needed']), True)
         check('summary: calendar year, opening on 2027 in late 2026', [pg.locator('#plv details[data-k="pl-sum"] thead th').nth(1).inner_text(), pg.inner_text('#pgT')], ['Jan 27', 'Profit and loss, 2027'])
         pg.click('#plBud')
         pg.fill('#plv input[aria-label="Budget Jan 27"]', '355000'); pg.dispatch_event('#plv input[aria-label="Budget Jan 27"]', 'change')
@@ -596,6 +617,16 @@ def main():
         check('sign-ins: invitation cancelled', [c for c in pg.evaluate('window.__calls') if c['op'] == 'remove_signin'][-1]['rows'][0], {'p_email': 'pat.lead@newco.com', 'keep_invite': False})
         pg.evaluate("window.__tables.app_users.forEach(u => { if (u.email === 'lee.lead@example.test') u.email = 'lead@example.test'; if (u.email === 'viewer@example.test') u.role = 'viewer'; })")
         pg.keyboard.press('Escape')
+        # --- dragging to the edge scrolls the schedule; a dragged bar stays under the name column
+        row = track('Mei Tanaka'); row.scroll_into_view_if_needed()
+        y = row.bounding_box()['y'] + row.bounding_box()['height'] - 6
+        s0 = pg.evaluate("document.getElementById('sc').scrollLeft")
+        pg.mouse.move(900, y); pg.mouse.down(); pg.mouse.move(1000, y, steps=3); pg.mouse.move(pg.viewport_size['width'] - 8, y, steps=4)
+        pg.wait_for_timeout(500)
+        s1 = pg.evaluate("document.getElementById('sc').scrollLeft")
+        pg.mouse.up(); pg.keyboard.press('Escape')
+        check('drag: the schedule scrolls at the edge', s1 - s0 > 100, True)
+        check('drag: a dragged bar sits under the name column', pg.evaluate("(() => { var b = document.createElement('div'); b.className = 'b drag'; document.querySelector('.row.person .tr').append(b); var z = +getComputedStyle(b).zIndex, w = +getComputedStyle(document.querySelector('.row.person .who')).zIndex; b.remove(); return z < w; })()"), True)
         sign_out()
 
         # --- signed in but not on the list

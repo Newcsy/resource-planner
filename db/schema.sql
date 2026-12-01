@@ -477,3 +477,15 @@ do $$ begin
     alter publication supabase_realtime add table public.project_values;
   end if;
 end $$;
+
+-- Health page (owner only): one row a week, so the page can show what moved since last week.
+create table if not exists public.health_snapshots (
+  week date primary key,
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.health_snapshots enable row level security;
+drop policy if exists health_snapshots_all on public.health_snapshots;
+create policy health_snapshots_all on public.health_snapshots for all to authenticated
+  using ((select private.can_see_rates())) with check ((select private.can_see_rates()));
+grant select, insert, update, delete on public.health_snapshots to authenticated;

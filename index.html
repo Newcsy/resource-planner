@@ -229,14 +229,28 @@ body[data-view=pp] .bar-top>:not(#pgT){display:none}
 .pp-t td{padding:3px 4px;vertical-align:middle}.pp-t th{white-space:nowrap}.pp-i{border:1px solid transparent;background:transparent;padding:3px 5px;border-radius:5px;font:inherit;font-size:12.5px;color:var(--ink);text-align:inherit}.pp-i:hover{border-color:var(--line)}.pp-i:focus{border-color:var(--accent);background:var(--panel);outline:none}.pp-n{width:210px;font-weight:500}
 .pp-t td:nth-child(5) .pp-i,.pp-t td:nth-child(6) .pp-i,.pp-t td:nth-child(8) .pp-i{text-align:right}.pp-a{display:flex;gap:4px;align-items:center;white-space:nowrap}.pp-a button{padding:3px 8px;font-size:12px}.pp-a .won{background:var(--good-bg);color:var(--good);border-color:transparent}
 #plv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#plv[hidden]{display:none}
-#hlv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#hlv[hidden]{display:none}#hlv>*{max-width:1300px}
-.hl-sum{font-size:15px;margin:0 0 12px}.hl-i{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:8px}
-.hl-c{text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-top:4px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;height:auto;white-space:normal;font-weight:400}
-.hl-c small{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}.hl-c b{font-size:24px;font-weight:650;line-height:1.15}.hl-c span{font-size:12.5px;color:var(--muted);line-height:1.4}
-.hl-c i,.hl-t i{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}.hl-c.good{border-top-color:var(--good)}.hl-c.warn{border-top-color:#e0a100}.hl-c.crit{border-top-color:var(--crit)}
-.hl-c.good i{background:var(--good)}.hl-c.warn i,.hl-t .warn i{background:#e0a100}.hl-c.crit i,.hl-t .crit i{background:var(--crit)}.hl-c.crit b{color:var(--crit)}
-.hl-t{list-style:none;margin:0;padding:0}.hl-t li{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13.5px;line-height:1.45}.hl-t li i{margin-top:6px}.hl-t li div{flex:1;min-width:0}.hl-t li span{color:var(--muted)}.hl-t b{font-weight:600}
-.hl-ch{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6}
+#hlv{position:fixed;right:0;bottom:0;z-index:18;background:var(--bg);overflow:auto;padding:16px 20px 40px}#hlv[hidden]{display:none}
+#hlv>*{max-width:1500px}
+.hl-top{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-bottom:14px}
+.hl-top>i{width:14px;height:14px;border-radius:50%;flex:none}.hl-top>div{flex:1;display:flex;flex-direction:column;gap:2px}.hl-top b{font-size:19px;font-weight:650}.hl-top span{color:var(--muted);font-size:13.5px}.hl-top>small{color:var(--muted);font-size:12.5px}
+.hl-top.good{background:var(--good-bg);border-color:transparent}.hl-top.warn{background:var(--warn-bg);border-color:transparent}.hl-top.crit{background:var(--crit-bg);border-color:transparent}
+.hl-top.good>i{background:var(--good)}.hl-top.warn>i{background:#e0a100}.hl-top.crit>i{background:var(--crit)}
+.hl-i{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}@media (max-width:1250px){.hl-i{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+.hl-c{text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;height:auto;white-space:normal;font-weight:400;transition:box-shadow .12s,transform .12s}
+.hl-c:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.hl-ch1{display:flex;justify-content:space-between;align-items:center;gap:8px}.hl-ch1 small{font-size:12.5px;color:var(--muted);font-weight:500}
+.hl-ch1 em{font-style:normal;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}.hl-ch1 em.good{background:var(--good-bg);color:var(--good)}.hl-ch1 em.warn{background:var(--warn-bg);color:var(--warn)}.hl-ch1 em.crit{background:var(--crit-bg);color:var(--crit)}
+.hl-c>b{font-size:28px;font-weight:650;line-height:1.1;letter-spacing:-.01em}.hl-c>span{font-size:12.5px;color:var(--muted);line-height:1.45}
+.hv-g{position:relative;height:10px;border-radius:5px;background:var(--line-soft);margin:6px 0 4px}.hv-g em{position:absolute;top:0;bottom:0;background:var(--good-bg);border-left:1px solid var(--good);border-right:1px solid var(--good)}.hv-g u{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.hv-w{display:flex;flex-direction:column;gap:2px}.hv-s{width:100%;height:36px;display:block}.hv-s .g{fill:var(--accent)}.hv-s .b{fill:var(--crit);opacity:.75}.hv-s .l{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}.hv-x{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.hv-c{display:flex;gap:6px}.hv-c div{flex:1;display:flex;flex-direction:column;gap:1px;padding:5px 8px;border-radius:6px;background:var(--line-soft)}.hv-c b{font-size:16px;font-weight:650}.hv-c small{font-size:10.5px;color:var(--muted);line-height:1.2}.hv-c .warn{background:var(--warn-bg)}.hv-c .crit{background:var(--crit-bg)}
+.hv-k{position:relative;display:flex;height:10px;border-radius:5px;background:var(--line-soft);margin:6px 0 4px}.hv-k em{height:100%}.hv-k .w{background:var(--accent);border-radius:5px 0 0 5px}.hv-k .p{background:var(--accent);opacity:.35}.hv-k u{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink)}
+.hl-2{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:12px;align-items:start}@media (max-width:1000px){.hl-2{grid-template-columns:1fr}}
+.hl-p{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.hl-p h3{margin:0 0 6px;font-size:14px;font-weight:650}
+.hl-t{list-style:none;margin:0;padding:0}.hl-t li{display:flex;align-items:center;gap:12px;padding:10px 6px;border-top:1px solid var(--line-soft);cursor:pointer;border-radius:6px}.hl-t li:first-child{border-top:0}.hl-t li:hover{background:var(--line-soft)}
+.hl-t li>i{font-style:normal;flex:none;min-width:30px;height:30px;padding:0 6px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:650;font-size:14px;background:var(--warn-bg);color:var(--warn)}.hl-t li.crit>i{background:var(--crit-bg);color:var(--crit)}
+.hl-t li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.hl-t li b{font-weight:600;font-size:13.5px}.hl-t li span{color:var(--muted);font-size:12.5px;line-height:1.4}.hl-t li>em{font-style:normal;color:var(--muted);font-size:20px}
+.hl-ch{list-style:none;margin:0;padding:0}.hl-ch li{display:flex;flex-direction:column;gap:1px;padding:8px 0;border-top:1px solid var(--line-soft)}.hl-ch li:first-child{border-top:0}.hl-ch small{color:var(--muted);font-size:12px}.hl-ch b{font-size:18px;font-weight:650}.hl-ch span{font-size:12.5px;color:var(--muted)}.hl-ch span.good{color:var(--good)}.hl-ch span.crit{color:var(--crit)}
 .rp-t tr.muted td{color:var(--muted)}
 .rp-t.pl th,.rp-t.pl td{padding:5px 6px}.rp-t.pl td:first-child{min-width:150px;max-width:230px}
 .rp-t.pl tr.sec td{padding-top:14px;font:600 12px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:none!important}
@@ -1410,26 +1424,28 @@ function healthModel(){var R=repModel(),hr=hiring(R),H=R.H,now=R.now,today=today
  // 1 utilisation on confirmed work
  function util(n,ch){var b=0,a=0;R.G.forEach(function(g){if((g===CH)!==ch)return;var m=R.M[g];for(var q=0;q<n;q++){b+=m.book[q];a+=m.avail[q]}});return a?b/a:NaN}
  var tb=band('default'),u4=util(4,false),u12=util(12,false),c4=util(4,true),cb=band(CH);
- ind.push({k:'Utilisation',v:pct(u4),s:!isFinite(u4)?null:u4>=tb[0]&&u4<=tb[1]?'good':u4>=tb[0]-0.1&&u4<=tb[1]+0.1?'warn':'crit',go:'rep',
-  sub:'Next 4 weeks, confirmed work. Target '+pct(tb[0])+' to '+pct(tb[1])+'. Next 12 weeks: '+pct(u12)+'.'+(isFinite(c4)?' Chennai: '+pct(c4)+(c4<cb[0]||c4>cb[1]?' (outside '+pct(cb[0])+' to '+pct(cb[1])+')':'')+'.':'')});
+ var chOut=isFinite(c4)&&(c4<cb[0]||c4>cb[1]);
+ ind.push({k:'Utilisation, next 4 weeks',v:pct(u4),s:!isFinite(u4)?null:u4>=tb[0]&&u4<=tb[1]?(chOut?'warn':'good'):u4>=tb[0]-0.1&&u4<=tb[1]+0.1?'warn':'crit',go:'rep',viz:{t:'gauge',v:u4,lo:tb[0],hi:tb[1],max:1.3},
+  sub:'Confirmed work, Perth and Manila. 12 weeks: '+pct(u12)+'.'+(isFinite(c4)?' Chennai '+pct(c4)+(chOut?', outside its '+pct(cb[0])+' to '+pct(cb[1])+' target':'')+'.':'')});
  // 2 work in hand: won work against what the team bills at 85%
  var avgCap=S(P12.cap)/P12.mk.length,cover=avgCap?(S(P12.back)+S(P12.rec))/avgCap:NaN,thin=-1;for(i=0;i<P12.mk.length;i++)if(P12.cap[i]>0&&P12.act[i]+P12.back[i]+P12.rec[i]<0.6*P12.cap[i]){thin=i;break}
- ind.push({k:'Work in hand',v:isFinite(cover)?cover.toFixed(1)+' months':'–',s:!isFinite(cover)?null:thin<0?'good':thin<=2?'crit':thin<=4?'warn':'good',go:'pl',
-  sub:'Won work ahead, against what the team bills at 85%. '+(thin<0?'Above 60% of capacity in every month.':'Falls below 60% of capacity in '+mLabel(P12.mk[thin])+'.')});
+ var wr=[];for(i=0;i<P12.mk.length;i++)wr.push(P12.cap[i]>0?(P12.act[i]+P12.back[i]+P12.rec[i])/P12.cap[i]:0);
+ ind.push({k:'Work in hand',v:isFinite(cover)?cover.toFixed(1)+' months':'–',s:!isFinite(cover)?null:thin<0?'good':thin<=2?'crit':thin<=4?'warn':'good',go:'pl',viz:{t:'bars',a:wr,line:0.6,lab:P12.mk.map(mLabel),f:function(v){return pct(v)+' of capacity'}},
+  sub:'Won work by month against team capacity. '+(thin<0?'Above the 60% line all year.':'Drops below the 60% line in '+mLabel(P12.mk[thin])+'.')});
  // 3 margin
  var mg=plMargin(MF),mS=S(mg.m),rS=S(mg.rev),mp=rS?mS/rS:NaN,low=[];for(i=0;i<3&&i<M12.mk.length;i++)if(M12.T.rev[i]+M12.T.sWon[i]<M12.T.cost[i])low.push(mLabel(M12.mk[i]));
- ind.push({k:'Margin, '+fy,v:pct(mp),s:!isFinite(mp)?null:mp<0?'crit':mp<0.15||low.length?'warn':'good',go:'pl',
-  sub:money(mS)+' forecast margin, with weighted pipeline. '+(low.length?'On won work alone, '+low.join(', ')+(low.length>1?' are':' is')+' below cost.':'Won work covers cost for the next 3 months.')});
+ ind.push({k:'Margin, '+fy,v:pct(mp),s:!isFinite(mp)?null:mp<0?'crit':mp<0.15||low.length?'warn':'good',go:'pl',viz:{t:'pm',a:Array.prototype.slice.call(mg.m),lab:MF.mk.map(mLabel),f:function(v){return money(v)+' margin'}},
+  sub:money(mS)+' by month, with weighted pipeline. '+(low.length?'Won work alone is below cost in '+low.join(', ')+'.':'Won work alone covers cost for 3 months.')});
  // 4 capacity
  var hires=hr.filter(function(x){return x.flag==='Hire'}),nHire=0,missed=hires.filter(function(x){return x.by<THIS}),watch=hr.filter(function(x){return x.flag==='Watch'}).length,overP=[];hires.forEach(function(x){nHire+=toHire(x)});
  R.ppl.forEach(function(x){var c=0;for(var q=0;q<12;q++)if(x.st.over[now+q])c++;if(c>=3)overP.push(x.p.name)});
- ind.push({k:'Capacity',v:hires.length?nHire+' to hire':'None to hire',s:missed.length?'crit':hires.length||watch||overP.length>=3?'warn':'good',go:'rep',
-  sub:(hires.length?names(hires.map(function(x){return x.g})) +'. ':'')+watch+(watch===1?' group':' groups')+' to watch. '+overP.length+(overP.length===1?' person':' people')+' over a full week for 3 or more weeks.'});
+ ind.push({k:'Capacity',v:hires.length?nHire+' to hire':'None to hire',s:missed.length?'crit':hires.length||watch||overP.length>=3?'warn':'good',go:'rep',viz:{t:'counts',a:[['To hire',nHire,'crit'],['Groups to watch',watch],['People overloaded',overP.length]]},
+  sub:hires.length?'Hire for '+names(hires.map(function(x){return x.g}))+'.':watch?'Watch groups need a hire if their pipeline jobs firm up.':'No group is short on likely work.'});
  // 5 pipeline against budget
  var won=S(PF.act)+S(PF.back)+S(PF.rec),pw=S(PF.pipe)+S(PF.sub),bud=S(PF.bud),r=bud?(won+pw)/bud:NaN,wv=[],open=[];
  projects.forEach(function(p,id){if(p.status!=='pipeline'||p.archived||(p.kind&&p.kind!=='job'))return;open.push(p);if(p.include!==false)wv.push((+p.value_aud||0)*(+p.win_prob||0))});wv.sort(function(a,b){return b-a});var top2=S(wv)?(wv[0]+(wv[1]||0))/S(wv):NaN;
- ind.push({k:'Pipeline',v:PF.hasB?pct(r)+' of budget':money(pw),s:!PF.hasB?null:r<0.85?'crit':r<1||top2>0.5?'warn':'good',go:'pp',
-  sub:fy+': '+money(won)+' won plus '+money(pw)+' weighted pipeline'+(PF.hasB?', against a budget of '+money(bud):'; no budget entered')+'.'+(isFinite(top2)?' Top 2 jobs are '+pct(top2)+' of the pipeline.':'')});
+ ind.push({k:'Budget cover, '+fy,v:PF.hasB?pct(r):money(pw),s:!PF.hasB?null:r<0.85?'crit':r<1||top2>0.5?'warn':'good',go:'pp',viz:{t:'stack',won:won,pw:pw,bud:PF.hasB?bud:0},
+  sub:money(won)+' won'+(PF.hasB?' ('+pct(won/bud)+' of the '+money(bud)+' budget)':'')+' plus '+money(pw)+' weighted pipeline.'+(isFinite(top2)?' Top 2 jobs are '+pct(top2)+' of it.':'')});
  // needs attention
  if(missed.length)todo.push({s:'crit',go:'rep',t:'Hire now: '+names(missed.map(function(x){return x.g}))+'.',d:'The '+H.lead_weeks+'-week recruiting lead time has already passed. Cover with overtime, casuals or subconsultants.'});
  var past=open.filter(function(p){return p.start_date&&p.start_date<today}),soon=open.filter(function(p){return p.start_date&&p.start_date>=today&&p.start_date<=addD(today,14)});
@@ -1443,32 +1459,47 @@ function healthModel(){var R=repModel(),hr=hiring(R),H=R.H,now=R.now,today=today
  if(free.length)todo.push({s:'warn',go:'sched',t:free.length+(free.length===1?' person has':' people have')+' 2 days or more free in the next 4 weeks.',d:'Most free: '+names(free.map(function(x){return x[1]+' ('+Math.round(x[0])+' h)'}))+'.'});
  var end=settings.floatTo,eb={};if(end)bookings.forEach(function(b){if(monday(b.e)===monday(end)){var pr=projects.get(b.j);if(pr&&(pr.kind||'job')==='job')eb[pr.name]=1}});var ek=Object.keys(eb);
  if(ek.length)todo.push({s:'warn',go:'rep',t:ek.length+(ek.length===1?' job has':' jobs have')+' bookings that stop where the Float data ended ('+fmtY(end)+').',d:'Real end dates are needed or the months after look empty: '+names(ek)+'.'});
- var lb=[];R.G.forEach(function(g){var m=R.M[g];for(var q=0;q<8;q++)if(m.cap[q]>0&&m.lv[q]/m.cap[q]>0.3)lb.push(g+', week of '+fmt(R.ws[q]))});
- if(lb.length)todo.push({s:'warn',go:'lv',t:lb.length+(lb.length===1?' week has':' weeks have')+' more than 30% of a group on leave.',d:names(lb,2)+'.'});
+ var lb=[];R.G.forEach(function(g){var m=R.M[g],a=-1;if(m.n<3)return;for(var q=0;q<=8;q++){var on=q<8&&m.cap[q]>0&&m.lv[q]/m.cap[q]>0.3;if(on&&a<0)a=q;if(!on&&a>=0){lb.push(g+' ('+(q-1===a?'week of '+fmt(R.ws[a]):fmt(R.ws[a])+' to '+fmt(addD(R.ws[q-1],4)))+')');a=-1}}});
+ if(lb.length)todo.push({s:'warn',go:'lv',t:lb.length+(lb.length===1?' group has':' groups have')+' more than 30% of their people on leave at once in the next 8 weeks.',d:names(lb,3)+'.'});
  todo.sort(function(a,b){return (a.s==='crit'?0:1)-(b.s==='crit'?0:1)});
  // since last week
  var wk=addD(today,-7),wonL=[],lostL=[];projects.forEach(function(p){if(p.won_on&&p.won_on>=wk&&p.status==='confirmed')wonL.push(p.name+(p.value_aud?' ('+money(+p.value_aud)+')':''));if(p.status==='lost'&&p.closed_on&&p.closed_on>=wk)lostL.push(p.name+(p.value_aud?' ('+money(+p.value_aud)+')':''))});
  return{ind:ind,todo:todo,fy:fy,won:wonL,lost:lostL,snap:{fy:fy,fc:Math.round(S(PF.tot)),won:Math.round(won),pipe:Math.round(pw),u4:isFinite(u4)?Math.round(u4*1000)/1000:null,hire:nHire,open:open.length}}}
+function hlViz(z){if(!z)return null;var W=220,o,i;
+ if(z.t==='gauge'){var mx=z.max,px=function(v){return Math.max(0,Math.min(100,v/mx*100))};return h('div',{class:'hv-g',title:'Shaded: target '+pct(z.lo)+' to '+pct(z.hi)},h('em',{style:'left:'+px(z.lo)+'%;width:'+(px(z.hi)-px(z.lo))+'%'}),h('u',{style:'left:'+px(z.v)+'%'}))}
+ if(z.t==='bars'||z.t==='pm'){var mxa=0;for(i=0;i<z.a.length;i++)mxa=Math.max(mxa,Math.abs(z.a[i]));if(z.line)mxa=Math.max(mxa,z.line*1.2);if(!mxa)mxa=1;var neg=z.t==='pm'&&z.a.some(function(v){return v<0}),H=34,base=neg?H/2:H,sc=(neg?H/2:H)/mxa,bw=W/z.a.length;
+  o=['<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="hv-s" aria-hidden="true">'];
+  for(i=0;i<z.a.length;i++){var v=z.a[i],hh=Math.max(1,Math.abs(v)*sc),bad=z.t==='pm'?v<0:(z.line&&v<z.line);o.push('<rect x="'+(i*bw+1.5).toFixed(1)+'" y="'+(v<0?base:base-hh).toFixed(1)+'" width="'+(bw-3).toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1.5" class="'+(bad?'b':'g')+'"><title>'+z.lab[i]+': '+z.f(v)+'</title></rect>')}
+  if(z.line)o.push('<line x1="0" x2="'+W+'" y1="'+(base-z.line*sc).toFixed(1)+'" y2="'+(base-z.line*sc).toFixed(1)+'" class="l"/>');
+  o.push('</svg>');var d=h('div',{class:'hv-w'});d.innerHTML=o.join('');d.append(h('div',{class:'hv-x'},h('span',{text:z.lab[0]}),h('span',{text:z.lab[z.lab.length-1]})));return d}
+ if(z.t==='counts')return h('div',{class:'hv-c'},z.a.map(function(c){return h('div',{class:c[1]>0?(c[2]||'warn'):''},h('b',{text:String(c[1])}),h('small',{text:c[0]}))}));
+ if(z.t==='stack'){var tot=Math.max(z.won+z.pw,z.bud||0)||1;return h('div',{class:'hv-k',title:'Won '+money(z.won)+', weighted pipeline '+money(z.pw)+(z.bud?', budget '+money(z.bud):'')},h('em',{class:'w',style:'width:'+(z.won/tot*100)+'%'}),h('em',{class:'p',style:'width:'+(z.pw/tot*100)+'%'}),z.bud?h('u',{style:'left:'+(z.bud/tot*100)+'%'}):null)}
+ return null}
 function drawHealth(){var el=document.getElementById('hlv');syncNav();if(!hlOn||!canRates){el.hidden=true;return}
  el.style.top=Math.round(document.querySelector('.bar-top').getBoundingClientRect().bottom)+'px';el.textContent='';el.hidden=false;
  if(!ratesGot||!extraGot){el.append(h('div',{class:'hint',text:'Loading…'}));return}
  var X=healthModel(),lab={good:'On track',warn:'Watch',crit:'Act'};
  function go(v){return function(){if(v==='pl'){plPeriod='fy';plFY=X.fy}setView(v)}}
- var red=X.ind.filter(function(x){return x.s==='crit'}).length,amb=X.ind.filter(function(x){return x.s==='warn'}).length;
- el.append(h('p',{class:'hl-sum',text:'Week of '+fmtY(THIS)+'. '+(red?red+' of 5 need action':amb?'Nothing critical':'All 5 on track')+(amb?(red?', ':'; ')+amb+' to watch':'')+'. '+(X.todo.length?X.todo.length+(X.todo.length===1?' item':' items')+' to address.':'Nothing to address.')}));
- el.append(h('div',{class:'hl-i'},X.ind.map(function(x){return h('button',{type:'button',class:'hl-c '+(x.s||'none'),onclick:go(x.go),title:'Open the detail'},h('small',null,h('i'),x.k+(x.s?' · '+lab[x.s]:'')),h('b',{text:x.v}),h('span',{text:x.sub}))})));
- var sec=h('section',{class:'rp-s'},h('h3',{text:'Needs attention'}));
+ var red=X.ind.filter(function(x){return x.s==='crit'}).length,amb=X.ind.filter(function(x){return x.s==='warn'}).length,all=red?'crit':amb?'warn':'good';
+ el.append(h('div',{class:'hl-top '+all},h('i'),h('div',null,h('b',{text:red?red+' of 5 areas need action':amb?amb+' of 5 areas to watch, nothing critical':'All 5 areas on track'}),
+  h('span',{text:X.todo.length?X.todo.length+(X.todo.length===1?' item':' items')+' to address this week':'Nothing to address this week'})),h('small',{text:'Week of '+fmtY(THIS)})));
+ el.append(h('div',{class:'hl-i'},X.ind.map(function(x){return h('button',{type:'button',class:'hl-c '+(x.s||'none'),onclick:go(x.go),title:'Open the detail'},
+  h('div',{class:'hl-ch1'},h('small',{text:x.k}),x.s?h('em',{class:x.s,text:lab[x.s]}):null),h('b',{text:x.v}),hlViz(x.viz),h('span',{text:x.sub}))})));
+ var sec=h('section',{class:'hl-p'},h('h3',{text:'Needs attention'}));
  if(!X.todo.length)sec.append(h('div',{class:'hint',text:'Nothing flagged this week.'}));
- else sec.append(h('ul',{class:'hl-t'},X.todo.map(function(t){return h('li',{class:t.s},h('i'),h('div',null,h('b',{text:t.t}),h('span',{text:' '+t.d})),h('button',{type:'button',class:'quiet',text:'Open',onclick:go(t.go)}))})));
- el.append(sec);
+ else sec.append(h('ul',{class:'hl-t'},X.todo.map(function(t){var m=t.t.match(/^(\d+)\s+(.*)$/),txt=m?m[2].charAt(0).toUpperCase()+m[2].slice(1):t.t;
+  return h('li',{class:t.s,tabindex:'0',role:'button',onclick:go(t.go),onkeydown:function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go(t.go)()}}},h('i',{text:m?m[1]:'!'}),h('div',null,h('b',{text:txt}),h('span',{text:t.d})),h('em',{text:'›','aria-hidden':'true'}))})));
  var prev=(hlSnaps||[]).filter(function(s){return s.week<THIS&&s.data&&s.data.fy===X.fy})[0],ch=[];
- if(X.won.length)ch.push('Won: '+X.won.join(', ')+'.');if(X.lost.length)ch.push('Lost: '+X.lost.join(', ')+'.');if(!X.won.length&&!X.lost.length)ch.push('No jobs won or lost in the last 7 days.');
- if(prev){var d=prev.data,df=X.snap.fc-d.fc,du=X.snap.u4!=null&&d.u4!=null?Math.round((X.snap.u4-d.u4)*100):null,dw=X.snap.won-d.won;
-  ch.push('Forecast for '+X.fy+': '+money(X.snap.fc)+', '+(Math.abs(df)<500?'unchanged':(df>0?'up ':'down ')+money(Math.abs(df)))+' since '+fmt(prev.week)+'. Won work '+(Math.abs(dw)<500?'unchanged':(dw>0?'up ':'down ')+money(Math.abs(dw)))+'.');
-  if(du!=null)ch.push('Utilisation, next 4 weeks: '+pct(X.snap.u4)+', '+(du===0?'unchanged':(du>0?'up ':'down ')+Math.abs(du)+' points')+'.')}
- else ch.push('Movement in the forecast and utilisation shows here from next week.');
- el.append(h('section',{class:'rp-s'},h('h3',{text:'Since last week'}),h('ul',{class:'hl-ch'},ch.map(function(c){return h('li',{text:c})}))),
-  h('p',{class:'hint',text:'Built from the planner only: bookings, leave, the pipeline, rates and the budget. It does not see timesheets, WIP, invoicing or client issues. Click any box for the detail.'}));
+ function mv(lbl,now,delta,since){return h('li',null,h('small',{text:lbl}),h('b',{text:now}),delta?h('span',{class:delta.c,text:delta.t+' since '+since}):null)}
+ var side=h('section',{class:'hl-p'},h('h3',{text:'Since last week'})),ul=h('ul',{class:'hl-ch'});
+ ul.append(h('li',null,h('small',{text:'Won'}),h('b',{text:X.won.length?String(X.won.length):'None'}),X.won.length?h('span',{text:X.won.join(', ')}):null),
+  h('li',null,h('small',{text:'Lost'}),h('b',{text:X.lost.length?String(X.lost.length):'None'}),X.lost.length?h('span',{text:X.lost.join(', ')}):null));
+ if(prev){var d=prev.data,df=X.snap.fc-d.fc,du=X.snap.u4!=null&&d.u4!=null?Math.round((X.snap.u4-d.u4)*100):null,since=fmt(prev.week);
+  ul.append(mv('Forecast, '+X.fy,money(X.snap.fc),Math.abs(df)<500?{t:'No change',c:''}:{t:(df>0?'▲ ':'▼ ')+money(Math.abs(df)),c:df>0?'good':'crit'},since));
+  if(du!=null)ul.append(mv('Utilisation, next 4 weeks',pct(X.snap.u4),du===0?{t:'No change',c:''}:{t:(du>0?'▲ ':'▼ ')+Math.abs(du)+' points',c:''},since))}
+ else ul.append(h('li',null,h('small',{text:'Forecast, '+X.fy}),h('b',{text:money(X.snap.fc)}),h('span',{text:'Movement shows from next week'})));
+ side.append(ul);
+ el.append(h('div',{class:'hl-2'},sec,side),h('p',{class:'hint',text:'Built from the planner only: bookings, leave, the pipeline, rates and the budget. It does not see timesheets, WIP, invoicing or client issues.'}));
  if(hlSnaps&&!hlSnaps.some(function(s){return s.week===THIS})){hlSnaps.unshift({week:THIS,data:X.snap});SB.from('health_snapshots').upsert({week:THIS,data:X.snap}).select('week').then(function(){},function(){})}}
 document.getElementById('oHealth').onclick=function(){setView('hl')};
 // The test harness (tests/mock_supabase.js) sets window.__calls; only then are the planning models reachable from outside.

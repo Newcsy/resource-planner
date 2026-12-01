@@ -619,6 +619,18 @@ def main():
         check('sign-ins: invitation cancelled', [c for c in pg.evaluate('window.__calls') if c['op'] == 'remove_signin'][-1]['rows'][0], {'p_email': 'pat.lead@newco.com', 'keep_invite': False})
         pg.evaluate("window.__tables.app_users.forEach(u => { if (u.email === 'lee.lead@example.test') u.email = 'lead@example.test'; if (u.email === 'viewer@example.test') u.role = 'viewer'; })")
         pg.keyboard.press('Escape')
+        # --- undo and redo
+        n0 = pg.evaluate("window.__tables.bookings.length")
+        drag_new('Mei Tanaka', 8, 8, 0, 1)
+        pg.wait_for_selector('#pop:not([hidden])'); pg.select_option('#bkJ', index=1); pg.click('#bkSave'); pg.wait_for_timeout(200)
+        check('undo: a new booking can be undone', [pg.evaluate("window.__tables.bookings.length") - n0, pg.locator('#bUndo').is_enabled(), pg.locator('#bRedo').is_enabled()], [1, True, False])
+        pg.click('#bUndo'); pg.wait_for_timeout(150)
+        check('undo: removes it and offers redo', [pg.evaluate("window.__tables.bookings.length") - n0, pg.locator('#bRedo').is_enabled()], [0, True])
+        pg.keyboard.press('Control+y'); pg.wait_for_timeout(150)
+        check('redo: Ctrl+Y puts it back', pg.evaluate("window.__tables.bookings.length") - n0, 1)
+        pg.evaluate("(() => { var m = window.__model.bookings(), k = [...m.keys()].pop(), b = Object.assign({}, m.get(k)); b.h = 3; m.set(k, b); })()")
+        pg.keyboard.press('Control+z'); pg.wait_for_timeout(150)
+        check('undo: skipped when someone else changed the booking', [pg.evaluate("window.__tables.bookings.length") - n0, 'Someone has changed it' in pg.inner_text('#toast')], [1, True])
         # --- dragging to the edge scrolls the schedule; a dragged bar stays under the name column
         row = track('Mei Tanaka'); row.scroll_into_view_if_needed()
         y = row.bounding_box()['y'] + row.bounding_box()['height'] - 6

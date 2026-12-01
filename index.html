@@ -297,6 +297,7 @@ body[data-view=rep] .bar-top>:not(#pgT),body[data-view=lv] .bar-top>:not(#pgT):n
   <div class="grp"><button id="bPrev" aria-label="Earlier weeks">&#9664;</button><button id="bToday">This week</button><button id="bNext" aria-label="Later weeks">&#9654;</button></div>
   <div class="grp"><span>Group by</span><button id="gOffice" aria-pressed="true">Office</button><button id="gGroup" aria-pressed="false">Discipline</button></div>
   <div class="grp"><span>Zoom</span><button id="zS" aria-pressed="false">S</button><button id="zM" aria-pressed="true">M</button><button id="zL" aria-pressed="false">L</button></div>
+  <div class="grp" id="gHist" hidden><button id="bUndo" aria-label="Undo" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button><button id="bRedo" aria-label="Redo" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button></div>
   <select id="fOffice" aria-label="Filter by office"><option value="">All offices</option></select>
   <input id="fText" type="search" placeholder="Find a person or job" aria-label="Find a person or job" style="width:180px">
   <div class="spacer"></div>
@@ -424,11 +425,23 @@ function syncHolidays(items){var want=new Map(),have=new Map(),ins=[],dels=[],ps
  if(dels.length)ps.push(SB.from('holidays').delete().in('id',dels).select('id').then(function(r){var d=ok(r);d.forEach(function(x){holRows.delete(x.id)});if(d.length<dels.length)throw refused()}));
  return Promise.all(ps)}
 function holSync(){holidays=[];holRows.forEach(function(r){holidays.push(holFrom(r))});buildHol();schedule();if(drawer&&drawer.tab==='holidays')drawDrawer()}
+// Undo and redo for the signed-in person's own booking and leave changes, this session only (last 30 steps).
+// A step is skipped, not forced, if someone else has changed the same booking since.
+var hist=[],redoS=[];
+function histSync(){var u=document.getElementById('bUndo'),r=document.getElementById('bRedo');if(!u)return;u.disabled=!hist.length;r.disabled=!redoS.length;u.title=hist.length?'Undo: '+hist[hist.length-1].label+' (Ctrl+Z)':'Nothing to undo';r.title=redoS.length?'Redo: '+redoS[redoS.length-1].label+' (Ctrl+Y)':'Nothing to redo'}
+function histLabel(msg,d){var pn=((people.get(d.p)||{}).name||'').split(' ')[0],jn=(projects.get(d.j)||{}).name||'';return msg+(pn?' ('+pn+(jn?', '+jn:'')+')':'')}
+function histPush(label,ch){hist.push({label:label,ch:ch});if(hist.length>30)hist.shift();redoS=[];histSync()}
+function sameBk(a,b){if(!a||!b)return !a&&!b;return a.p===b.p&&a.j===b.j&&a.s===b.s&&a.e===b.e&&+a.h===+b.h&&(a.t||'c')===(b.t||'c')&&!!a.nb===!!b.nb&&(a.n||'')===(b.n||'')}
+function histStep(undo){if(readOnly)return;var from=undo?hist:redoS,to=undo?redoS:hist,st=from.pop();if(!st){histSync();return}toast.hidden=true;
+ var clash=st.ch.some(function(c){return !sameBk(bookings.get(c.id)||null,undo?c.after:c.before)});
+ if(clash){histSync();say((undo?'Not undone: ':'Not redone: ')+st.label+'. Someone has changed it since, so it was left as it is.');return}
+ st.ch.forEach(function(c){var v=undo?c.before:c.after;if(v){bookings.set(c.id,v);put('bookings/'+c.id,v).catch(fail)}else{bookings.delete(c.id);del('bookings/'+c.id).catch(fail)}});
+ to.push(st);schedule();refreshDrawer();histSync();say((undo?'Undone: ':'Redone: ')+st.label)}
 function saveBooking(id,data,msg){var prev=bookings.get(id);var d={p:data.p,j:data.j,s:data.s,e:data.e,h:+data.h,t:data.t||'c',n:data.n||''};if(data.nb)d.nb=true;if(uid)d.by=uid;d.at=Date.now();
  bookings.set(id,d);schedule();
- return put('bookings/'+id,d).then(function(){say(msg,function(){if(prev){bookings.set(id,prev);put('bookings/'+id,prev).catch(fail)}else{bookings.delete(id);del('bookings/'+id).catch(fail)}schedule();refreshDrawer()})},function(e){if(prev)bookings.set(id,prev);else bookings.delete(id);fail(e)})}
+ return put('bookings/'+id,d).then(function(){histPush(histLabel(msg,d),[{id:id,before:prev||null,after:d}]);say(msg,function(){histStep(true)})},function(e){if(prev)bookings.set(id,prev);else bookings.delete(id);fail(e)})}
 function removeBooking(id){var prev=bookings.get(id);if(!prev)return;var lv=(projects.get(prev.j)||{}).kind==='leave';bookings.delete(id);schedule();refreshDrawer();
- del('bookings/'+id).then(function(){say(lv?'Leave removed':'Booking removed',function(){bookings.set(id,prev);schedule();refreshDrawer();put('bookings/'+id,prev).catch(fail)})},function(e){bookings.set(id,prev);schedule();refreshDrawer();fail(e)})}
+ del('bookings/'+id).then(function(){histPush(histLabel(lv?'Leave removed':'Booking removed',prev),[{id:id,before:prev,after:null}]);say(lv?'Leave removed':'Booking removed',function(){histStep(true)})},function(e){bookings.set(id,prev);schedule();refreshDrawer();fail(e)})}
 // Lists in the side panel follow changes; forms in it are never redrawn underneath the person typing.
 function refreshDrawer(){if(!drawer)return;if(drawer.refresh){drawer.refresh();return}if(!drawer.opt.edit)drawDrawer()}
 
@@ -783,7 +796,8 @@ document.getElementById('oPeople').onclick=function(){drawer&&drawer.tab==='peop
 document.getElementById('oHol').onclick=function(){drawer&&drawer.tab==='holidays'?closeDrawer():openDrawer('holidays')};
 document.getElementById('oSign').onclick=function(){drawer&&drawer.tab==='signins'?closeDrawer():openDrawer('signins')};
 acctB.onclick=function(){drawer&&drawer.tab==='account'?closeDrawer():openDrawer('account')};
-document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(!pop.hidden)closePop();else if(drawer)closeDrawer()}if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&undoFn&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){ev.preventDefault();var f=undoFn;undoFn=null;toast.hidden=true;f()}});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){if(!pop.hidden)closePop();else if(drawer)closeDrawer()}if((ev.ctrlKey||ev.metaKey)&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){var k=ev.key.toLowerCase();if(k==='z'&&!ev.shiftKey&&hist.length){ev.preventDefault();histStep(true)}else if((k==='y'||(k==='z'&&ev.shiftKey))&&redoS.length){ev.preventDefault();histStep(false)}}});
+document.getElementById('bUndo').onclick=function(){histStep(true)};document.getElementById('bRedo').onclick=function(){histStep(false)};
 document.addEventListener('pointerdown',function(ev){if(!pop.hidden&&!pop.contains(ev.target)&&!sc.contains(ev.target))closePop()});
 
 
@@ -830,7 +844,7 @@ function drawLeave(body,opt){var lp=leaveProj();
     if(!x.pl.days){err.textContent='There are no working days in that range.';return}
     var btn=this;btn.disabled=true;setTimeout(function(){btn.disabled=false},800);
     var made=[];(function(){var id=rid('b'),d={p:who.value,j:typ.value||lp,s:from.value,e:to.value,h:hours(),t:'c'};if(uid)d.by=uid;d.at=Date.now();bookings.set(id,d);made.push([id,d])})();schedule();var nd=nextWorkday();from.value=nd;to.value=nd;preview();
-    Promise.all(made.map(function(m){return put('bookings/'+m[0],m[1])})).then(function(){say(x.p.name+': '+x.pl.hours+' h of leave added',function(){made.forEach(function(m){bookings.delete(m[0]);del('bookings/'+m[0]).catch(fail)});schedule();refreshDrawer()})},function(e){made.forEach(function(m){bookings.delete(m[0])});fail(e)})}}))),mine);
+    Promise.all(made.map(function(m){return put('bookings/'+m[0],m[1])})).then(function(){histPush(x.p.name.split(' ')[0]+': '+x.pl.hours+' h of leave added',made.map(function(m){return{id:m[0],before:null,after:m[1]}}));say(x.p.name+': '+x.pl.hours+' h of leave added',function(){histStep(true)})},function(e){made.forEach(function(m){bookings.delete(m[0])});fail(e)})}}))),mine);
  preview()}
 document.getElementById('oLeave').onclick=function(){drawer&&drawer.tab==='leave'?closeDrawer():openDrawer('leave')};
 
@@ -1405,8 +1419,8 @@ document.getElementById('gateF').addEventListener('submit',function(ev){ev.preve
  SB.auth.signInWithPassword({email:em,password:pw}).then(function(r){giB.disabled=false;if(r.error||!r.data||!r.data.session){giErr.textContent=r.error&&/invalid|credentials/i.test(r.error.message||'')?"That email and password don't match.":down;return}giP.value='';start(r.data.session)},function(){giB.disabled=false;giErr.textContent=down})});
 function start(s){uid=s.user.id;gate.hidden=true;setStatus();
  SB.from('app_users').select('role,name,email').eq('user_id',uid).maybeSingle().then(function(r){var u=ok(r);
-  if(!u){me=false;readOnly=true;isAdmin=false;canRates=false;hlLanded=false;hlOn=false;document.getElementById('oHealth').hidden=true;document.getElementById('hlv').hidden=true;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oPP').hidden=true;document.getElementById('oSign').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
-  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';isLead=u.role==='lead';readOnly=!(isAdmin||isLead);['oProj','oPeople','oHol'].forEach(function(k){document.getElementById(k).hidden=readOnly});if(readOnly&&drawer&&/^(projects|people|holidays)$/.test(drawer.tab))closeDrawer();document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=readOnly;document.getElementById('oPP').hidden=!isAdmin;document.getElementById('oSign').hidden=!isAdmin;if(!isAdmin&&drawer&&drawer.tab==='signins')closeDrawer();if(!isAdmin&&ppOn)setView('sched');checkRates();if(readOnly&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
+  if(!u){hist=[];redoS=[];document.getElementById('gHist').hidden=true;me=false;readOnly=true;isAdmin=false;canRates=false;hlLanded=false;hlOn=false;document.getElementById('oHealth').hidden=true;document.getElementById('hlv').hidden=true;document.getElementById('oPL').hidden=true;document.getElementById('oRep').hidden=true;document.getElementById('oPP').hidden=true;document.getElementById('oSign').hidden=true;document.getElementById('oAcctN').textContent=s.user.email||'Your sign-in';acctB.hidden=false;note.textContent='You are signed in as '+(s.user.email||'this account')+', but that sign-in is not on the planner\u2019s list yet. Ask an admin to add it.';note.hidden=false;setStatus();return}
+  me={name:u.name||u.email,email:u.email,role:u.role};isAdmin=u.role==='admin';isLead=u.role==='lead';readOnly=!(isAdmin||isLead);document.getElementById('gHist').hidden=readOnly;histSync();['oProj','oPeople','oHol'].forEach(function(k){document.getElementById(k).hidden=readOnly});if(readOnly&&drawer&&/^(projects|people|holidays)$/.test(drawer.tab))closeDrawer();document.getElementById('oAcctN').textContent=me.name;acctB.title=me.name+': account and sign out';acctB.hidden=false;document.getElementById('oLeave').hidden=readOnly;document.getElementById('oRep').hidden=readOnly;document.getElementById('oPP').hidden=!isAdmin;document.getElementById('oSign').hidden=!isAdmin;if(!isAdmin&&drawer&&drawer.tab==='signins')closeDrawer();if(!isAdmin&&ppOn)setView('sched');checkRates();if(readOnly&&repOn){repOn=false;document.getElementById('oRep').setAttribute('aria-pressed','false');drawReport()}setStatus();schedule();
   loadT=setTimeout(function(){note.textContent='The schedule hasn\u2019t arrived yet. It will appear here as soon as it can be reached.';note.hidden=false},10000);
   loadAll();subscribe()}).catch(function(){failed=true;note.textContent='The planner could not check your sign-in. Reload the page to try again.';note.hidden=false;setStatus()})}
 function boot(){try{var th=localStorage.getItem('planner-theme');if(th==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}render();goto(idx(THIS)-1);var cfg=window.PLANNER_CONFIG;
